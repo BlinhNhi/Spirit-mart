@@ -11,9 +11,7 @@ import AllProduct from "./page/AllProductPage/AllProductPage";
 import CategoryPage from "./page/CategoryPage/CategoryPage";
 import AdminTemplate from "./Component/Layout/AdminTemplate";
 import CategoryMng from "./page/Admin/CategoryManager/CategoryManager";
-import CreateCategory from "./page/Admin/CategoryManager/CreateCategory";
 import MyState from "./Context/myState";
-import UpdateCategory from "./page/Admin/CategoryManager/UpdateCategory";
 import ProductMng from "./page/Admin/ProductManager/ProductManager";
 import CreateProduct from "./page/Admin/ProductManager/CreateProduct";
 import UpdateProduct from "./page/Admin/ProductManager/UpdateProduct";
@@ -85,8 +83,6 @@ function App() {
 
           {/* Admin */}
           <Route path="/admin/category-mng" element={<ProtectedRouteForAdmin><AdminTemplate><CategoryMng></CategoryMng></AdminTemplate></ProtectedRouteForAdmin>} />
-          <Route path="/admin/category-mng/addcategory" element={<ProtectedRouteForAdmin><AdminTemplate><CreateCategory></CreateCategory></AdminTemplate></ProtectedRouteForAdmin>} />
-          <Route path="/admin/category-mng/edit/:id" element={<ProtectedRouteForAdmin><AdminTemplate><UpdateCategory></UpdateCategory></AdminTemplate></ProtectedRouteForAdmin>} />
 
           <Route path="/admin/product-mng" element={<ProtectedRouteForAdmin><AdminTemplate><ProductMng></ProductMng></AdminTemplate></ProtectedRouteForAdmin>} />
           <Route path="/admin/product-mng/addproduct" element={<ProtectedRouteForAdmin><AdminTemplate><CreateProduct></CreateProduct></AdminTemplate></ProtectedRouteForAdmin>} />

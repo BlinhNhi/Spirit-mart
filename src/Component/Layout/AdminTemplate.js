@@ -120,8 +120,8 @@ function AdminTemplate({ children }) {
                         </div>
                     </Header>
 
-                    <Content style={{ margin: "16px" }}>
-                        <div className="p-6 min-h-80 bg-gray-100 dark:bg-gray-500">
+                    <Content>
+                        <div className="p-6">
                             {children}
                         </div>
                     </Content>
