@@ -1,224 +1,151 @@
-import React, { useContext, useRef, useState } from "react";
-import {
-  SearchOutlined,
-  EditOutlined,
-  DeleteOutlined,
-} from "@ant-design/icons";
-import { Button, Input, Space, Table } from "antd";
-import Highlighter from "react-highlight-words";
+import { useContext, useState } from "react";
+import { FaPlus } from "react-icons/fa";
+
 import myContext from "../../../Context/MyContext";
 import Loader from "../../../Component/Loader/Loader";
 import ButtonCustom from "../../../Component/Button";
-import { FaPlus } from "react-icons/fa";
+import ConfirmModal from "../../../Component/ConfirmModal";
 import CategoryForm from "./CreateForm";
+import DataTable, { RowActions } from "../../../Component/DataTable";
 
 export default function CategoryMng() {
   const { loading, getAllCategories, deleteCategoryFunction } =
     useContext(myContext);
 
-  const [searchText, setSearchText] = useState("");
-  const [searchedColumn, setSearchedColumn] = useState("");
   const [openCreateCategory, setOpenCreateCategory] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
-  const searchInput = useRef(null);
-
-  // Search
-  const handleSearch = (selectedKeys, confirm, dataIndex) => {
-    confirm();
-    setSearchText(selectedKeys[0] || "");
-    setSearchedColumn(dataIndex);
-  };
-
-  // Reset Search
-  const resetSearch = (clearFilters, confirm, dataIndex) => {
-    clearFilters?.();
-    confirm();
-    setSearchText("");
-    setSearchedColumn(dataIndex);
-  };
+  const [categoryToDelete, setCategoryToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const data = getAllCategories || [];
 
-  // Search Column
-  const getColumnSearchProps = (dataIndex) => ({
-    filterDropdown: ({
-      setSelectedKeys,
-      selectedKeys,
-      confirm,
-      clearFilters,
-    }) => (
-      <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
-        <Input
-          ref={searchInput}
-          placeholder={`Search ${dataIndex}`}
-          value={selectedKeys[0] || ""}
-          onChange={(e) =>
-            setSelectedKeys(e.target.value ? [e.target.value] : [])
-          }
-          onPressEnter={() => handleSearch(selectedKeys, confirm, dataIndex)}
-          style={{
-            marginBottom: 8,
-            display: "block",
-          }}
-        />
+  const openCreate = () => {
+    setSelectedCategory(null);
+    setOpenCreateCategory(true);
+  };
 
-        <Space>
-          <Button
-            type="primary"
-            onClick={() => handleSearch(selectedKeys, confirm, dataIndex)}
-            icon={<SearchOutlined />}
-            size="small"
-            className="bg-primary"
-            style={{ width: 90 }}
-          >
-            Search
-          </Button>
+  const openEdit = (cat) => {
+    setSelectedCategory(cat);
+    setOpenCreateCategory(true);
+  };
 
-          <Button
-            onClick={() => resetSearch(clearFilters, confirm, dataIndex)}
-            size="small"
-            style={{ width: 90 }}
-          >
-            Reset
-          </Button>
-        </Space>
-      </div>
-    ),
+  const closeForm = () => {
+    setOpenCreateCategory(false);
+    setSelectedCategory(null);
+  };
 
-    filterIcon: (filtered) => (
-      <SearchOutlined
-        style={{
-          color: filtered ? "#1677ff" : undefined,
-        }}
-      />
-    ),
+  const handleConfirmDelete = async () => {
+    if (!categoryToDelete) return;
+    try {
+      setDeleting(true);
+      await deleteCategoryFunction(categoryToDelete.id);
+      setCategoryToDelete(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
-    filterDropdownProps: {
-      onOpenChange: (visible) => {
-        if (visible) {
-          setTimeout(() => searchInput.current?.select(), 100);
-        }
-      },
-    },
-
-    onFilter: (value, record) =>
-      record[dataIndex]?.toString().toLowerCase().includes(value.toLowerCase()),
-
-    render: (text) =>
-      searchedColumn === dataIndex ? (
-        <Highlighter
-          highlightStyle={{
-            backgroundColor: "#ffc069",
-            padding: 0,
-          }}
-          searchWords={[searchText]}
-          autoEscape
-          textToHighlight={text ? text.toString() : ""}
-        />
-      ) : (
-        text
-      ),
-  });
-
-  // Table Columns
   const columns = [
     {
       title: "Mã Số",
       dataIndex: "id",
-      key: "id",
-      width: "10%",
-      sorter: (a, b) => Number(a.id) - Number(b.id),
-      sortDirections: ["descend", "ascend"],
+      width: "24%",
+      sortable: true,
+      render: (id) => (
+        <span
+          title={id}
+          className="inline-block max-w-[180px] truncate rounded-md bg-primary/10 px-2 py-1 align-middle font-mono text-xs text-primary"
+        >
+          {id}
+        </span>
+      ),
     },
     {
       title: "Danh Mục",
       dataIndex: "name",
-      key: "name",
-      width: "20%",
-      ...getColumnSearchProps("name"),
-      sorter: (a, b) => (a.name || "").localeCompare(b.name || "", "vi"),
-      sortDirections: ["descend", "ascend"],
+      width: "28%",
+      sortable: true,
+      className: "font-semibold text-gray-700 dark:text-gray-100",
     },
     {
       title: "Đường Dẫn Danh Mục",
       dataIndex: "namelink",
-      key: "namelink",
-      width: "20%",
-      ...getColumnSearchProps("namelink"),
-      sorter: (a, b) => (a.namelink || "").localeCompare(b.namelink || ""),
-      sortDirections: ["descend", "ascend"],
+      sortable: true,
+      hideOnMobile: true,
+      render: (v) => (
+        <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium dark:bg-white/10">
+          /{v}
+        </span>
+      ),
     },
     {
       title: "Quản Lý",
       key: "action",
-      width: "15%",
+      width: 140,
+      align: "center",
       render: (_, cat) => (
-        <>
-          <Button
-            key="edit"
-            type="link"
-            icon={<EditOutlined />}
-            onClick={() => {
-              setSelectedCategory(cat);
-              setOpenCreateCategory(true);
-            }}
-          />
-
-          <Button
-            key="delete"
-            type="link"
-            danger
-            icon={<DeleteOutlined />}
-            onClick={() => {
-              if (window.confirm("Bạn Muốn Xoá Danh Mục: " + cat.name + "?")) {
-                deleteCategoryFunction(cat.id);
-              }
-            }}
-          />
-        </>
+        <RowActions
+          onEdit={() => openEdit(cat)}
+          onDelete={() => setCategoryToDelete(cat)}
+        />
       ),
     },
   ];
 
-  if (loading || !getAllCategories) {
+  // chỉ chặn ở lần tải đầu tiên, không phụ thuộc loading toàn cục
+  if (!getAllCategories) {
     return <Loader />;
   }
 
   return (
-    <div className="">
-      {/* Header */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ">
-        <h3 className="text-lg font-bold text-gray-800 dark:text-gray-200">
-          Quản Lý Danh Mục
-        </h3>
+    <div>
+      {/* tiêu đề trang */}
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="text-xl font-extrabold text-gray-600 dark:text-gray-100">
+            Quản Lý Danh Mục
+          </h3>
+          <p className="text-sm text-gray-600 opacity-70 dark:text-gray-200">
+            Thêm, sửa và xoá các danh mục sản phẩm của shop.
+          </p>
+        </div>
 
-        <ButtonCustom
-          type="primary"
-          className="flex items-center gap-2"
-          onClick={() => {
-            setSelectedCategory(null);
-            setOpenCreateCategory(true);
-          }}
-        >
-          <FaPlus />
-          <p>Thêm Danh Mục</p>
+        <ButtonCustom className="!py-2.5" onClick={openCreate}>
+          <FaPlus size={13} />
+          Thêm Danh Mục
         </ButtonCustom>
       </div>
 
-      <Table
+      <DataTable
         columns={columns}
-        dataSource={data}
+        data={data}
         rowKey="id"
-        scroll={{ x: 1000 }}
+        loading={loading}
+        searchable
+        searchPlaceholder="Tìm theo tên hoặc đường dẫn..."
+        searchKeys={["name", "namelink"]}
+        pagination={{ pageSize: 5 }}
+        emptyText="Chưa có danh mục nào"
+        minRows={5}
       />
 
+      {/* modal thêm / sửa: luôn nằm trong DOM nên không bị dựng lại */}
       <CategoryForm
         open={openCreateCategory}
-        onClose={() => {
-          setOpenCreateCategory(false);
-          setSelectedCategory(null);
-        }}
+        onClose={closeForm}
         category={selectedCategory}
+      />
+
+      <ConfirmModal
+        isOpen={!!categoryToDelete}
+        type="danger"
+        title="Xoá danh mục?"
+        message={`Bạn muốn xoá danh mục: ${categoryToDelete?.name || ""}?`}
+        confirmText="Xoá"
+        cancelText="Huỷ"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => !deleting && setCategoryToDelete(null)}
+        loading={deleting}
       />
     </div>
   );
