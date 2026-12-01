@@ -1,154 +1,204 @@
 import { Fragment, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LuLayoutDashboard } from "react-icons/lu";
+import {
+  LuLayoutDashboard,
+  LuChevronsLeft,
+  LuChevronsRight,
+  LuExternalLink,
+} from "react-icons/lu";
 import { IoMenu, IoClose } from "react-icons/io5";
-import { Layout, Menu } from "antd";
-
-import AdminAvatar from "../../Component/Admin/AdminAvatar/AdminAvatar";
-import DarkMode from "../../Component/DarkMode/DarkMode";
 import { MdOutlineCategory } from "react-icons/md";
 import { TiTags } from "react-icons/ti";
 import { FaRegNewspaper } from "react-icons/fa";
 
+import AdminAvatar from "../../Component/Admin/AdminAvatar/AdminAvatar";
+import DarkMode from "../../Component/DarkMode/DarkMode";
+import Lotus from "../../assest/website/lotus.png";
 
-const { Header, Content, Sider } = Layout;
+const MENU = [
+  { to: "/admin/dashboard", label: "Trang Tổng Hợp", Icon: LuLayoutDashboard },
+  { to: "/admin/category-mng", label: "Quản Lý Danh Mục", Icon: MdOutlineCategory },
+  { to: "/admin/product-mng", label: "Quản Lý Sản Phẩm", Icon: TiTags },
+  { to: "/admin/post-mng", label: "Quản Lý Bài Viết", Icon: FaRegNewspaper },
+];
 
-function getItem(label, key, onClick, icon, children) {
-    return {
-        key,
-        icon,
-        children,
-        label,
-        onClick,
-    };
+function Brand({ collapsed }) {
+  return (
+    <div className="flex items-center gap-3 px-5 py-5">
+      <img
+        src={Lotus}
+        alt="Logo"
+        className="h-10 w-10 shrink-0 rounded-full object-cover"
+      />
+      <div
+        className={`min-w-0 overflow-hidden whitespace-nowrap transition-all duration-300 ${
+          collapsed ? "max-w-0 opacity-0" : "max-w-[180px] opacity-100"
+        }`}
+      >
+        <p className="text-lg font-semibold italic leading-tight text-gray-500 dark:text-orange-200">
+          ShopTamLinh
+        </p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+          Trang Quản Lý
+        </p>
+      </div>
+    </div>
+  );
 }
 
+function SidebarNav({ collapsed, onNavigate }) {
+  return (
+    <nav className="flex flex-col gap-1.5 px-3">
+      {MENU.map(({ to, label, Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          onClick={onNavigate}
+          title={collapsed ? label : undefined}
+          className={({ isActive }) =>
+            `group relative flex items-center gap-3 rounded-xl px-3 py-3 text-base font-semibold
+             transition-all duration-300
+             before:content-[''] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2
+             before:w-[3px] before:rounded-full before:bg-primary before:transition-all before:duration-300
+             ${collapsed ? "justify-center" : ""}
+             ${
+               isActive
+                 ? "bg-primary/10 text-primary shadow-md shadow-primary/10 before:h-6"
+                 : "text-gray-600 dark:text-gray-200 before:h-0 hover:before:h-4 hover:bg-orange-50 hover:text-primary dark:hover:bg-white/5"
+             }`
+          }
+        >
+          <Icon className="shrink-0 text-xl transition-transform duration-300 group-hover:scale-110" />
+          <span
+            className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${
+              collapsed ? "max-w-0 opacity-0" : "max-w-[200px] opacity-100"
+            }`}
+          >
+            {label}
+          </span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 function AdminTemplate({ children }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { pathname } = useLocation();
 
-    const [collapsed, setCollapsed] = useState(false);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const location = useLocation();
+  const showModal = () => setIsModalOpen(true);
+  const closeModal = () => setIsModalOpen(false);
 
-    const showModal = () => {
-        setIsModalOpen(true); // Hiển thị modal
-    };
+  const current = MENU.find((m) => pathname.startsWith(m.to));
 
-    const closeModal = () => {
-        setIsModalOpen(false); // Ẩn modal
-    };
+  return (
+    <Fragment>
+      <div className="flex min-h-screen bg-gray-100 text-gray-600 dark:bg-[#0b0f1a] dark:text-gray-200">
+        {/* sidebar desktop */}
+        <aside
+          className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-orange-200 bg-white
+            transition-[width] duration-300 dark:border-white/10 dark:bg-[#131a2a] md:flex
+            ${collapsed ? "w-[84px]" : "w-[272px]"}`}
+        >
+          <Brand collapsed={collapsed} />
+          <div className="mx-4 border-t border-orange-200 dark:border-white/10" />
+          <div className="flex-1 overflow-y-auto py-4">
+            <SidebarNav collapsed={collapsed} />
+          </div>
 
-    const itemsAdmin = [
-        getItem(
-            "Trang Tổng Hợp",
-            "1",
-            closeModal,
-            <NavLink className="text-decoration-none" to="/admin/dashboard">
-                <LuLayoutDashboard />
-            </NavLink>
-        ),
-        getItem(
-            "Quản Lý Danh Mục",
-            "2",
-            closeModal,
-            <NavLink className="text-decoration-none" to="/admin/category-mng">
-                <MdOutlineCategory />
-            </NavLink>
-        ),
-        getItem(
-            "Quản Lý Sản Phẩm",
-            "3",
-            closeModal,
-            <NavLink className="text-decoration-none" to="/admin/product-mng">
-                <TiTags />
-            </NavLink>
-        ),
-        getItem(
-            "Quản Lý Bài Viết",
-            "4",
-            closeModal,
-            <NavLink className="text-decoration-none" to="/admin/post-mng">
-                <FaRegNewspaper />
-            </NavLink>
-        ),
-    ];
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
+            className="m-3 flex items-center justify-center gap-2 rounded-xl border border-orange-200 py-2.5
+              text-sm font-semibold text-gray-600 transition-all duration-300 hover:border-primary hover:text-primary
+              active:scale-95 dark:border-white/10 dark:text-gray-200"
+          >
+            {collapsed ? <LuChevronsRight className="text-lg" /> : <LuChevronsLeft className="text-lg" />}
+            {!collapsed && "Thu gọn"}
+          </button>
+        </aside>
 
-    return (
-        <Fragment>
-            <Layout style={{ minHeight: "100vh" }} className="relative">
-                <div className="bg-bg-blue 2xl:block xl:block lg:block md:block sm:hidden hidden">
-                    <Sider
-                        collapsible
-                        width={300}
-                        collapsed={collapsed}
-                        onCollapse={(value) => setCollapsed(value)}
-                    >
-                        <div className="demo-logo-vertical text-white text-base font-bold text-center my-10 bg-bg-blue 2xl:block xl:block lg:block md:block sm:hidden">
-                            Trang Quản Lý
-                        </div>
-                        <Menu
-                            theme="dark"
-                            defaultSelectedKeys={[
-                                location.pathname, // Đặt active key theo đường dẫn hiện tại
-                            ]}
-                            mode="inline"
-                            items={itemsAdmin}
-                        />
-                    </Sider>
-                </div>
+        {/* khu vực chính */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header
+            className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-orange-200
+              bg-white/80 px-4 backdrop-blur dark:border-white/10 dark:bg-[#131a2a]/80 sm:px-6"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={showModal}
+                aria-label="Mở menu"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-2xl text-gray-600
+                  transition-all duration-300 hover:bg-primary/10 hover:text-primary active:scale-90
+                  dark:text-gray-200 md:hidden"
+              >
+                <IoMenu />
+              </button>
+              {/* <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-primary">
+                  Quản trị
+                </p>
+                <h1 className="truncate text-base font-bold text-gray-600 dark:text-gray-100 sm:text-lg">
+                  {current?.label || "Trang Quản Lý"}
+                </h1>
+              </div> */}
+            </div>
 
-                <Layout className="bg-gray-200 dark:bg-gray-700">
-                    <Header className="bg-gray-300 dark:bg-gray-800 flex items-center justify-end pr-8">
-                        <div className="flex items-center gap-4 justify-center">
-                            <div className="flex gap-2 items-center">
-                                <button
-                                    onClick={showModal}
-                                    className="block text-base hover:bg-blue-200 p-[11px] rounded-full dark:text-gray-100 text-gray-400 font-bold md:hidden lg:hidden xl:hidden 2xl:hidden"
-                                >
-                                    <IoMenu />
-                                </button>
-                                <button type="link" className="p-[11px] rounded-full hover:bg-blue-200">
-                                    <NavLink to="/admin/dashboard">
-                                        <LuLayoutDashboard className="font-extrabold text-base sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl 2xl:text-2xl dark:text-gray-100 text-gray-400" />
-                                    </NavLink>
-                                </button>
-                                <DarkMode />
-                            </div>
-                            <div>
-                                <AdminAvatar />
-                            </div>
-                        </div>
-                    </Header>
+            <div className="flex items-center gap-3 sm:gap-4">
+              <NavLink
+                to="/"
+                title="Xem cửa hàng"
+                className="hidden items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold text-primary
+                  transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary hover:text-white
+                  hover:shadow-md hover:shadow-primary/30 active:scale-95 sm:flex"
+              >
+                <LuExternalLink />
+                Xem cửa hàng
+              </NavLink>
+              <DarkMode />
+              <AdminAvatar />
+            </div>
+          </header>
 
-                    <Content>
-                        <div className="p-6">
-                            {children}
-                        </div>
-                    </Content>
-                </Layout>
+          <main className="min-w-0 flex-1 p-4 sm:p-6">{children}</main>
+        </div>
 
-                {/* Modal */}
-                <div
-                    className={`fixed top-0 left-0 right-0 bottom-0 z-50 bg-black/70 transition-transform duration-500 ease-in-out transform ${isModalOpen ? "translate-x-0" : "-translate-x-full"
-                        }`}
-                >
-                    <div className="bg-gray-200 fixed left-0 right-10 bottom-0 top-0 z-20">
-                        <div className="flex justify-end p-4">
-                            <button onClick={closeModal}>
-                                <IoClose className="font-bold text-lg text-gray-600 hover:text-red-600" />
-                            </button>
-                        </div>
-                        <Menu
-                            theme=""
-                            defaultSelectedKeys={[location.pathname]}
-                            mode="inline"
-                            items={itemsAdmin}
-                        />
-                    </div>
-                </div>
-            </Layout>
-        </Fragment>
-    );
+        {/* drawer mobile */}
+        <div
+          onClick={closeModal}
+          className={`fixed inset-0 z-50 bg-black/60 transition-opacity duration-300 md:hidden ${
+            isModalOpen ? "visible opacity-100" : "invisible opacity-0"
+          }`}
+        />
+        <div
+          className={`fixed inset-y-0 left-0 z-[60] flex w-[280px] flex-col bg-white shadow-2xl
+            transition-transform duration-300 ease-out dark:bg-[#131a2a] md:hidden ${
+              isModalOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
+        >
+          <div className="flex items-center justify-between pr-3">
+            <Brand collapsed={false} />
+            <button
+              type="button"
+              onClick={closeModal}
+              aria-label="Đóng menu"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-gray-600
+                transition-all duration-300 hover:bg-red-500/10 hover:text-red-500 dark:text-gray-200"
+            >
+              <IoClose />
+            </button>
+          </div>
+          <div className="mx-4 border-t border-orange-200 dark:border-white/10" />
+          <div className="flex-1 overflow-y-auto py-4">
+            <SidebarNav collapsed={false} onNavigate={closeModal} />
+          </div>
+        </div>
+      </div>
+    </Fragment>
+  );
 }
 
 export default AdminTemplate;
