@@ -95,7 +95,7 @@ const CategoryForm = ({ open, onClose, category, onCreated }) => {
         onClick={handleClose}
         className="
     !h-10
-    !bg-gray-200 !text-gray-700 w-1/3
+    !bg-gray-200 !text-gray-700 w-2/5
     !border !border-gray-300
     hover:!bg-gray-300
     dark:!bg-gray-700
@@ -132,6 +132,7 @@ const CategoryForm = ({ open, onClose, category, onCreated }) => {
           ? "Chỉnh sửa thông tin danh mục hiện tại."
           : "Nhập thông tin để tạo danh mục mới."
       }
+      width={750}
       footer={footer}
     >
       <Form layout="vertical" onSubmitCapture={formik.handleSubmit}>
