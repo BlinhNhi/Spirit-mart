@@ -5,14 +5,14 @@ import myContext from "../../../Context/MyContext";
 import Loader from "../../../Component/Loader/Loader";
 import ButtonCustom from "../../../Component/Button";
 import ConfirmModal from "../../../Component/ConfirmModal";
-import CategoryForm from "./CreateForm";
+import CategoryForm from "./CategoryForm";
 import DataTable, { RowActions } from "../../../Component/DataTable";
 
 export default function CategoryMng() {
   const { loading, getAllCategories, deleteCategoryFunction } =
     useContext(myContext);
 
-  const [openCreateCategory, setOpenCreateCategory] = useState(false);
+  const [openCategoryForm, setOpenCategoryForm] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [categoryToDelete, setCategoryToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -21,16 +21,16 @@ export default function CategoryMng() {
 
   const openCreate = () => {
     setSelectedCategory(null);
-    setOpenCreateCategory(true);
+    setOpenCategoryForm(true);
   };
 
   const openEdit = (cat) => {
     setSelectedCategory(cat);
-    setOpenCreateCategory(true);
+    setOpenCategoryForm(true);
   };
 
   const closeForm = () => {
-    setOpenCreateCategory(false);
+    setOpenCategoryForm(false);
     setSelectedCategory(null);
   };
 
@@ -101,18 +101,11 @@ export default function CategoryMng() {
     <div>
       {/* tiêu đề trang */}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="text-xl font-extrabold text-gray-600 dark:text-gray-100">
-            Quản Lý Danh Mục
-          </h3>
-          <p className="text-sm text-gray-600 opacity-70 dark:text-gray-200">
-            Thêm, sửa và xoá các danh mục sản phẩm của shop.
-          </p>
-        </div>
+       
 
-        <ButtonCustom className="!py-2.5" onClick={openCreate}>
-          <FaPlus size={13} />
-          Thêm Danh Mục
+        <ButtonCustom className="flex items-center gap-1 rounded-lg px-2 w-50" onClick={openCreate}>
+          <FaPlus className="text-sm" />
+          <p>Thêm Danh Mục</p>
         </ButtonCustom>
       </div>
 
@@ -131,7 +124,7 @@ export default function CategoryMng() {
 
       {/* modal thêm / sửa: luôn nằm trong DOM nên không bị dựng lại */}
       <CategoryForm
-        open={openCreateCategory}
+        open={openCategoryForm}
         onClose={closeForm}
         category={selectedCategory}
       />
