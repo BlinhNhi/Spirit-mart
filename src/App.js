@@ -16,8 +16,6 @@ import ProductMng from "./page/Admin/ProductManager/ProductManager";
 import CreateProduct from "./page/Admin/ProductManager/CreateProduct";
 import UpdateProduct from "./page/Admin/ProductManager/UpdateProduct";
 import PostMng from "./page/Admin/PostsManager/PostManager";
-import CreatePost from "./page/Admin/PostsManager/CreatePost";
-import UpdatePost from "./page/Admin/PostsManager/UpdatePost";
 import PostDetail from "./page/PostPage/PostDetail";
 import Post from "./Component/Post/Post";
 import SignUp from "./page/RegistrationPage/SignUp";
@@ -89,8 +87,6 @@ function App() {
           <Route path="/admin/product-mng/edit/:id" element={<ProtectedRouteForAdmin><AdminTemplate><UpdateProduct></UpdateProduct></AdminTemplate></ProtectedRouteForAdmin>} />
 
           <Route path="/admin/post-mng" element={<ProtectedRouteForAdmin><AdminTemplate><PostMng></PostMng></AdminTemplate></ProtectedRouteForAdmin>} />
-          <Route path="/admin/post-mng/addpost" element={<ProtectedRouteForAdmin><AdminTemplate><CreatePost></CreatePost></AdminTemplate></ProtectedRouteForAdmin>} />
-          <Route path="/admin/post-mng/edit/:id" element={<ProtectedRouteForAdmin><AdminTemplate><UpdatePost></UpdatePost></AdminTemplate></ProtectedRouteForAdmin>} />
         </Routes>
       </MyState>
     </>

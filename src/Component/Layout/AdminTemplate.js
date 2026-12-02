@@ -137,14 +137,14 @@ function AdminTemplate({ children }) {
               >
                 <IoMenu />
               </button>
-              {/* <div className="min-w-0">
+              <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-primary">
                   Quản trị
                 </p>
                 <h1 className="truncate text-base font-bold text-gray-600 dark:text-gray-100 sm:text-lg">
                   {current?.label || "Trang Quản Lý"}
                 </h1>
-              </div> */}
+              </div>
             </div>
 
             <div className="flex items-center gap-3 sm:gap-4">
