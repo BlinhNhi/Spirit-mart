@@ -139,14 +139,14 @@ function ManagerOrder() {
                               Trạng thái
                             </span>
                             <span
-                              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs md:text-sm font-bold ${st.badge}`}
+                              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs md:text-sm font-bold ${st?.badge}`}
                             >
                               <span
-                                className={`h-2 w-2 rounded-full ${st.dot} ${
+                                className={`h-2 w-2 rounded-full ${st?.dot} ${
                                   item?.status === 1 ? "animate-pulse" : ""
                                 }`}
                               />
-                              {st.label}
+                              {st?.label}
                             </span>
                           </div>
 
