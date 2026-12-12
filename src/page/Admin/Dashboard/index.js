@@ -22,6 +22,7 @@ import {
 
 import { fireDB } from "../../../Firebase/FirebaseConfig";
 import DataTable from "../../../Component/DataTable";
+import SelectCustom from "../../../Component/SelectCustom";
 
 /* ------------------------------------------------------------------ */
 /* Cấu hình                                                            */
@@ -44,28 +45,41 @@ const STATUSES = [
     dot: "bg-gray-500 dark:bg-gray-200",
   },
   {
-    value: "ready",
-    label: "Chờ giao hàng",
+    value: "accepted",
+    label: "Chấp nhận",
     badge: "bg-primary/10 text-primary",
     dot: "bg-primary",
   },
   {
-    value: "shipping",
+    value: "shipped",
+    label: "Bàn giao vận chuyển",
+    badge: "bg-green-500/10 text-green-500",
+    dot: "bg-green-500",
+  },
+  {
+    value: "in-transit",
     label: "Đang vận chuyển",
     badge: "bg-blue-500/10 text-blue-500",
     dot: "bg-blue-500",
   },
   {
-    value: "completed",
+    value: "delivered",
     label: "Đã hoàn thành",
     badge: "bg-green-500/10 text-green-500",
     dot: "bg-green-500",
   },
 ];
+
 const STATUS_MAP = Object.fromEntries(STATUSES.map((s) => [s.value, s]));
 
 // đơn cũ lưu trạng thái dạng số 1-5 thì quy đổi sang chuỗi
-const LEGACY_STATUS = { 1: "waiting", 2: "ready", 3: "ready", 4: "shipping", 5: "completed" };
+const LEGACY_STATUS = {
+  1: "waiting",
+  2: "accepted",
+  3: "shipped",
+  4: "in-transit",
+  5: "delivered",
+};
 const normalizeStatus = (s) =>
   STATUS_MAP[s] ? s : LEGACY_STATUS[s] || "waiting";
 
@@ -74,10 +88,6 @@ const countsRevenue = (status) =>
 
 const panelClass =
   "rounded-2xl border border-orange-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#131a2a]";
-
-/* ------------------------------------------------------------------ */
-/* Hàm tiện ích                                                        */
-/* ------------------------------------------------------------------ */
 
 const toDate = (v) => {
   if (!v) return null;
@@ -90,7 +100,8 @@ const toNumber = (v) => Number(String(v ?? 0).replace(/\./g, "")) || 0;
 
 const calcTotal = (cartItems) =>
   (cartItems || []).reduce(
-    (sum, item) => sum + toNumber(item?.price) * (Number(item?.quantityOrder) || 0),
+    (sum, item) =>
+      sum + toNumber(item?.price) * (Number(item?.quantityOrder) || 0),
     0,
   );
 
@@ -103,10 +114,6 @@ const formatCompact = (n) => {
   if (n >= 1e3) return `${Math.round(n / 1e3)}k`;
   return String(n);
 };
-
-/* ------------------------------------------------------------------ */
-/* Hook                                                                */
-/* ------------------------------------------------------------------ */
 
 // đọc realtime một collection, dùng loading riêng (không đụng loading toàn cục)
 function useCollection(name) {
@@ -182,7 +189,16 @@ function useIsDark() {
 /* Component nhỏ                                                       */
 /* ------------------------------------------------------------------ */
 
-function StatCard({ Icon, label, value, suffix, sub, loading, highlight, delay = 0 }) {
+function StatCard({
+  Icon,
+  label,
+  value,
+  suffix,
+  sub,
+  loading,
+  highlight,
+  delay = 0,
+}) {
   const animated = useCountUp(value);
 
   return (
@@ -204,7 +220,9 @@ function StatCard({ Icon, label, value, suffix, sub, loading, highlight, delay =
         <div className="min-w-0">
           <p
             className={`text-sm font-medium ${
-              highlight ? "text-white/90" : "text-gray-600 opacity-80 dark:text-gray-200"
+              highlight
+                ? "text-white/90"
+                : "text-gray-600 opacity-80 dark:text-gray-200"
             }`}
           >
             {label}
@@ -222,7 +240,9 @@ function StatCard({ Icon, label, value, suffix, sub, loading, highlight, delay =
               }`}
             >
               {animated.toLocaleString("vi-VN")}
-              {suffix && <span className="ml-1 text-base font-bold">{suffix}</span>}
+              {suffix && (
+                <span className="ml-1 text-base font-bold">{suffix}</span>
+              )}
             </p>
           )}
         </div>
@@ -267,7 +287,9 @@ function ChartCard({ title, value, empty, emptyText, delay, children }) {
       className={`${panelClass} min-w-0 p-5`}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
-        <h3 className="text-base font-bold text-gray-600 dark:text-gray-100">{title}</h3>
+        <h3 className="text-base font-bold text-gray-600 dark:text-gray-100">
+          {title}
+        </h3>
         <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
           {value}
         </span>
@@ -285,41 +307,7 @@ function ChartCard({ title, value, empty, emptyText, delay, children }) {
   );
 }
 
-function StatusSelect({ value, disabled, onChange }) {
-  const st = STATUS_MAP[value] || STATUS_MAP.waiting;
-  return (
-    <div className="relative inline-block">
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label="Đổi trạng thái đơn hàng"
-        className={`min-w-[172px] cursor-pointer appearance-none rounded-full py-1.5 pl-8 pr-8 text-xs font-bold outline-none
-          transition-all duration-200 focus:ring-4 focus:ring-primary/20 disabled:cursor-wait disabled:opacity-60 ${st.badge}`}
-      >
-        {STATUSES.map((s) => (
-          <option
-            key={s.value}
-            value={s.value}
-            className="bg-white text-gray-600 dark:bg-[#131a2a] dark:text-gray-200"
-          >
-            {s.label}
-          </option>
-        ))}
-      </select>
-      <span
-        className={`pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${st.dot} ${
-          value === "waiting" ? "animate-pulse" : ""
-        }`}
-      />
-      <LuChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm" />
-    </div>
-  );
-}
 
-/* ------------------------------------------------------------------ */
-/* Trang chính                                                         */
-/* ------------------------------------------------------------------ */
 
 export default function Dashboard() {
   const isDark = useIsDark();
@@ -349,7 +337,10 @@ export default function Dashboard() {
             ts: date ? date.getTime() : 0,
             dateOnly: date ? date.toLocaleDateString("vi-VN") : "—",
             timeOnly: date
-              ? date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+              ? date.toLocaleTimeString("vi-VN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
               : "",
             itemCount: o.cartItems?.length || 0,
             total: calcTotal(o.cartItems),
@@ -369,28 +360,36 @@ export default function Dashboard() {
           const mine = orders.filter(
             (o) =>
               o.userid === u.id ||
-              (o.email && u.email && o.email.toLowerCase() === u.email.toLowerCase()),
+              (o.email &&
+                u.email &&
+                o.email.toLowerCase() === u.email.toLowerCase()),
           );
           return {
             id: u.id,
             email: u.email || "",
             createdAt,
             createdTs: createdAt ? createdAt.getTime() : 0,
-            createdText: createdAt ? createdAt.toLocaleDateString("vi-VN") : "—",
+            createdText: createdAt
+              ? createdAt.toLocaleDateString("vi-VN")
+              : "—",
             orderCount: mine.length,
-            spent: mine.reduce((s, o) => s + (countsRevenue(o.status) ? o.total : 0), 0),
+            spent: mine.reduce(
+              (s, o) => s + (countsRevenue(o.status) ? o.total : 0),
+              0,
+            ),
           };
         })
         .sort((a, b) => b.createdTs - a.createdTs),
     [rawUsers, orders],
   );
 
-  /* ---------- 4 thẻ thống kê ---------- */
   const stats = useMemo(() => {
     const now = new Date();
     const sameDay = (d) => d && d.toDateString() === now.toDateString();
     const sameMonth = (d) =>
-      d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      d &&
+      d.getMonth() === now.getMonth() &&
+      d.getFullYear() === now.getFullYear();
 
     let revenue = 0;
     let revenueMonth = 0;
@@ -457,12 +456,16 @@ export default function Dashboard() {
   /* ---------- bảng đơn hàng ---------- */
   const statusCounts = useMemo(() => {
     const c = { all: orders.length };
-    STATUSES.forEach((s) => (c[s.value] = orders.filter((o) => o.status === s.value).length));
+    STATUSES.forEach(
+      (s) => (c[s.value] = orders.filter((o) => o.status === s.value).length),
+    );
     return c;
   }, [orders]);
 
   const filteredOrders =
-    statusFilter === "all" ? orders : orders.filter((o) => o.status === statusFilter);
+    statusFilter === "all"
+      ? orders
+      : orders.filter((o) => o.status === statusFilter);
 
   const handleChangeStatus = async (order, value) => {
     if (value === order.status) return;
@@ -505,7 +508,9 @@ export default function Dashboard() {
       sortable: true,
       render: (name, r) => (
         <div className="min-w-0">
-          <p className="truncate font-semibold text-gray-700 dark:text-gray-100">{name}</p>
+          <p className="truncate font-semibold text-gray-700 dark:text-gray-100">
+            {name}
+          </p>
           <p className="truncate text-xs opacity-70">{r.email}</p>
         </div>
       ),
@@ -535,23 +540,28 @@ export default function Dashboard() {
       dataIndex: "total",
       align: "right",
       sortable: true,
-      render: (v) => <span className="font-bold text-primary">{fmt(v)} vnđ</span>,
-    },
-    {
-      title: "Trạng thái",
-      dataIndex: "status",
-      align: "center",
-      sorter: (a, b) =>
-        STATUSES.findIndex((s) => s.value === a.status) -
-        STATUSES.findIndex((s) => s.value === b.status),
-      render: (status, r) => (
-        <StatusSelect
-          value={status}
-          disabled={updatingId === r.id}
-          onChange={(v) => handleChangeStatus(r, v)}
-        />
+      render: (v) => (
+        <span className="font-bold text-primary">{fmt(v)} vnđ</span>
       ),
     },
+    {
+  title: "Trạng thái",
+  dataIndex: "status",
+  align: "center",
+  sorter: (a, b) =>
+    STATUSES.findIndex((s) => s.value === a.status) -
+    STATUSES.findIndex((s) => s.value === b.status),
+  render: (status, r) => (
+    <SelectCustom
+      variant="badge"
+      options={STATUSES}
+      value={status}
+      loading={updatingId === r.id}
+      menuTitle="Đổi trạng thái"
+      onChange={(v) => handleChangeStatus(r, v)}
+    />
+  ),
+},
   ];
 
   const customerColumns = [
@@ -702,15 +712,31 @@ export default function Dashboard() {
           delay={0}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={monthly} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+            <BarChart
+              data={monthly}
+              margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
+            >
               <defs>
                 <linearGradient id="dashRevGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={COLOR_PRIMARY} stopOpacity={1} />
-                  <stop offset="100%" stopColor={COLOR_SECONDARY} stopOpacity={0.55} />
+                  <stop
+                    offset="100%"
+                    stopColor={COLOR_SECONDARY}
+                    stopOpacity={0.55}
+                  />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridColor} />
-              <XAxis dataKey="short" tickLine={false} axisLine={false} tick={axisTick} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke={gridColor}
+              />
+              <XAxis
+                dataKey="short"
+                tickLine={false}
+                axisLine={false}
+                tick={axisTick}
+              />
               <YAxis
                 tickLine={false}
                 axisLine={false}
@@ -719,7 +745,11 @@ export default function Dashboard() {
                 tickFormatter={formatCompact}
               />
               <Tooltip
-                cursor={{ fill: isDark ? "rgba(255,255,255,0.05)" : "rgba(251,146,60,0.08)" }}
+                cursor={{
+                  fill: isDark
+                    ? "rgba(255,255,255,0.05)"
+                    : "rgba(251,146,60,0.08)",
+                }}
                 content={<ChartTooltip money />}
               />
               <Bar
@@ -741,15 +771,35 @@ export default function Dashboard() {
           delay={100}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={monthly} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+            <AreaChart
+              data={monthly}
+              margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+            >
               <defs>
                 <linearGradient id="dashOrdGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={COLOR_PRIMARY} stopOpacity={0.45} />
-                  <stop offset="100%" stopColor={COLOR_PRIMARY} stopOpacity={0} />
+                  <stop
+                    offset="0%"
+                    stopColor={COLOR_PRIMARY}
+                    stopOpacity={0.45}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={COLOR_PRIMARY}
+                    stopOpacity={0}
+                  />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridColor} />
-              <XAxis dataKey="short" tickLine={false} axisLine={false} tick={axisTick} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke={gridColor}
+              />
+              <XAxis
+                dataKey="short"
+                tickLine={false}
+                axisLine={false}
+                tick={axisTick}
+              />
               <YAxis
                 tickLine={false}
                 axisLine={false}
@@ -811,7 +861,9 @@ export default function Dashboard() {
                 {s.label}
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                    active ? "bg-white/25 text-white" : "bg-primary/10 text-primary"
+                    active
+                      ? "bg-white/25 text-white"
+                      : "bg-primary/10 text-primary"
                   }`}
                 >
                   {statusCounts[s.value] ?? 0}
