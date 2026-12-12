@@ -13,8 +13,6 @@ import AdminTemplate from "./Component/Layout/AdminTemplate";
 import CategoryMng from "./page/Admin/CategoryManager/CategoryManager";
 import MyState from "./Context/myState";
 import ProductMng from "./page/Admin/ProductManager/ProductManager";
-import CreateProduct from "./page/Admin/ProductManager/CreateProduct";
-import UpdateProduct from "./page/Admin/ProductManager/UpdateProduct";
 import PostMng from "./page/Admin/PostsManager/PostManager";
 import PostDetail from "./page/PostPage/PostDetail";
 import Post from "./Component/Post/Post";
@@ -31,6 +29,7 @@ import OrderDetail from "./page/User/OrderManager/OrderDetail";
 import Introduce from "./page/Introduce/Introduce";
 import Contact from "./Component/Contact/Contact";
 import CartPage from "./page/CardPage";
+import Dashboard from "./page/Admin/Dashboard";
 
 
 function App() {
@@ -80,12 +79,10 @@ function App() {
           </Route>
 
           {/* Admin */}
+          <Route path="/admin/dashboard" element={<ProtectedRouteForAdmin><AdminTemplate><Dashboard></Dashboard></AdminTemplate></ProtectedRouteForAdmin>} />
+
           <Route path="/admin/category-mng" element={<ProtectedRouteForAdmin><AdminTemplate><CategoryMng></CategoryMng></AdminTemplate></ProtectedRouteForAdmin>} />
-
           <Route path="/admin/product-mng" element={<ProtectedRouteForAdmin><AdminTemplate><ProductMng></ProductMng></AdminTemplate></ProtectedRouteForAdmin>} />
-          <Route path="/admin/product-mng/addproduct" element={<ProtectedRouteForAdmin><AdminTemplate><CreateProduct></CreateProduct></AdminTemplate></ProtectedRouteForAdmin>} />
-          <Route path="/admin/product-mng/edit/:id" element={<ProtectedRouteForAdmin><AdminTemplate><UpdateProduct></UpdateProduct></AdminTemplate></ProtectedRouteForAdmin>} />
-
           <Route path="/admin/post-mng" element={<ProtectedRouteForAdmin><AdminTemplate><PostMng></PostMng></AdminTemplate></ProtectedRouteForAdmin>} />
         </Routes>
       </MyState>
