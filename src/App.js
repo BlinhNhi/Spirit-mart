@@ -29,6 +29,7 @@ import OrderDetail from "./page/User/OrderManager/OrderDetail";
 import Introduce from "./page/Introduce/Introduce";
 import Contact from "./Component/Contact/Contact";
 import CartPage from "./page/CardPage";
+import Dashboard from "./page/Admin/Dashboard";
 
 
 function App() {
@@ -78,6 +79,8 @@ function App() {
           </Route>
 
           {/* Admin */}
+          <Route path="/admin/dashboard" element={<ProtectedRouteForAdmin><AdminTemplate><Dashboard></Dashboard></AdminTemplate></ProtectedRouteForAdmin>} />
+
           <Route path="/admin/category-mng" element={<ProtectedRouteForAdmin><AdminTemplate><CategoryMng></CategoryMng></AdminTemplate></ProtectedRouteForAdmin>} />
           <Route path="/admin/product-mng" element={<ProtectedRouteForAdmin><AdminTemplate><ProductMng></ProductMng></AdminTemplate></ProtectedRouteForAdmin>} />
           <Route path="/admin/post-mng" element={<ProtectedRouteForAdmin><AdminTemplate><PostMng></PostMng></AdminTemplate></ProtectedRouteForAdmin>} />
