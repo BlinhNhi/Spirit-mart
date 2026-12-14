@@ -85,7 +85,7 @@ function ConfirmModal({
 
         <div className="flex flex-col-reverse sm:flex-row gap-3">
          
-          <Button className="w-full" onClick={onCancel} disabled={loading}>
+          <Button className="w-full bg-gray-500" onClick={onCancel} disabled={loading}>
             {cancelText}
           </Button>
           <Button

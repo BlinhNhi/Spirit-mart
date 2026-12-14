@@ -159,7 +159,7 @@ export default function ProductMng() {
       title: "Danh Mục",
       dataIndex: "category",
       key: "category",
-      width: "5%",
+      width: "10%",
       ...getColumnSearchProps("category"),
       sorter: (a, b) => a.category - b.category,
       sortDirections: ["descend", "ascend"],
@@ -219,6 +219,7 @@ export default function ProductMng() {
     },
     {
       title: "Hình Ảnh",
+       align: "center",
       dataIndex: "avatar",
       width: "15%",
       key: "avatar",
