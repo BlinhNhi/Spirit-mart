@@ -125,7 +125,7 @@ function DataTable({
   emptyText = "Không có dữ liệu",
   minRows = 5,
   minWidth = 720,
-  rowHeight = 76, 
+  rowHeight = 112,
   onRowClick,
 }) {
   const [keyword, setKeyword] = useState("");
@@ -137,6 +137,7 @@ function DataTable({
   const pageSize = pg?.pageSize || 8;
   const fillTo = pg ? pageSize : minRows;
   const currentPage = serverSide && pg.current ? pg.current : innerPage;
+  const cellHeight = rowHeight - 24; // trừ padding trên + dưới (py-3)
 
   const colKey = (c) => c.key || c.dataIndex;
 
@@ -205,6 +206,8 @@ function DataTable({
 
   const alignClass = (a) =>
     a === "center" ? "text-center" : a === "right" ? "text-right" : "text-left";
+
+  const hideClass = (col) => (col.hideOnMobile ? "hidden md:table-cell" : "");
 
   return (
     <div className="overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#131a2a]">
@@ -283,7 +286,7 @@ function DataTable({
                         : "none"
                     }
                     className={`px-5 py-4 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400
-                      ${alignClass(col.align)} ${col.hideOnMobile ? "hidden md:table-cell" : ""}`}
+                      ${alignClass(col.align)} ${hideClass(col)}`}
                   >
                     {canSort ? (
                       <button
@@ -312,112 +315,139 @@ function DataTable({
             </tr>
           </thead>
 
-        <tbody key={`${currentPage}-${keyword}`}>
-  {loading ? (
-    Array.from({ length: fillTo }).map((_, r) => (
-      <tr
-        key={r}
-        style={{ height: rowHeight }}
-        className="border-t border-orange-100 dark:border-white/5"
-      >
-        {columns.map((col, c) => (
-          <td
-            key={colKey(col)}
-            className={`px-5 ${col.hideOnMobile ? "hidden md:table-cell" : ""}`}
-          >
-            <div
-              className="h-4 animate-pulse rounded-full bg-gray-200 dark:bg-white/10"
-              style={{ width: `${55 + ((r * 7 + c * 13) % 35)}%` }}
-            />
-          </td>
-        ))}
-      </tr>
-    ))
-  ) : rows.length === 0 ? (
-    <tr>
-      <td
-        colSpan={columns.length}
-        className="px-5"
-        style={{ height: rowHeight * fillTo }}
-      >
-        <div className="flex flex-col items-center gap-2 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-3xl text-primary">
-            <LuInbox />
-          </div>
-          <p className="text-base font-semibold text-gray-600 dark:text-gray-200">
-            {keyword.trim() ? "Không tìm thấy kết quả phù hợp" : emptyText}
-          </p>
-          {keyword.trim() && (
-            <button
-              type="button"
-              onClick={() => setKeyword("")}
-              className="text-sm font-medium text-primary hover:underline"
-            >
-              Xoá từ khoá tìm kiếm
-            </button>
-          )}
-        </div>
-      </td>
-    </tr>
-  ) : (
-    <>
-      {rows.map((record, index) => (
-        <tr
-          key={getRowKey(record, index)}
-          onClick={onRowClick ? () => onRowClick(record) : undefined}
-          style={{
-            height: rowHeight,
-            animation: `dtRowIn 0.35s ease-out ${index * 40}ms both`,
-          }}
-          className={`dt-row border-t border-orange-100 transition-colors duration-200 hover:bg-primary/5 dark:border-white/5 dark:hover:bg-white/5
-            ${onRowClick ? "cursor-pointer" : ""}`}
-        >
-          {columns.map((col) => {
-            const value = col.dataIndex ? record?.[col.dataIndex] : undefined;
-            return (
-              <td
-                key={colKey(col)}
-                className={`px-5 py-3 text-sm text-gray-600 dark:text-gray-200
-                  ${alignClass(col.align)}
-                  ${col.hideOnMobile ? "hidden md:table-cell" : ""}
-                  ${col.className || ""}`}
-              >
-                {col.render ? (
-                  col.render(value, record, index)
-                ) : (
-                  <Highlight text={value} keyword={searchable ? keyword : ""} />
-                )}
-              </td>
-            );
-          })}
-        </tr>
-      ))}
+          <tbody key={`${currentPage}-${keyword}`}>
+            {loading ? (
+              Array.from({ length: fillTo }).map((_, r) => (
+                <tr
+                  key={r}
+                  style={{ height: rowHeight }}
+                  className="border-t border-orange-100 dark:border-white/5"
+                >
+                  {columns.map((col, c) => (
+                    <td
+                      key={colKey(col)}
+                      className={`px-5 py-3 ${hideClass(col)}`}
+                    >
+                      <div
+                        style={{ height: cellHeight }}
+                        className="flex items-center"
+                      >
+                        <div
+                          className="h-4 animate-pulse rounded-full bg-gray-200 dark:bg-white/10"
+                          style={{ width: `${55 + ((r * 7 + c * 13) % 35)}%` }}
+                        />
+                      </div>
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : rows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={columns.length}
+                  className="px-5"
+                  style={{ height: rowHeight * fillTo }}
+                >
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-3xl text-primary">
+                      <LuInbox />
+                    </div>
+                    <p className="text-base font-semibold text-gray-600 dark:text-gray-200">
+                      {keyword.trim()
+                        ? "Không tìm thấy kết quả phù hợp"
+                        : emptyText}
+                    </p>
+                    {keyword.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setKeyword("")}
+                        className="text-sm font-medium text-primary hover:underline"
+                      >
+                        Xoá từ khoá tìm kiếm
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              <>
+                {rows.map((record, index) => (
+                  <tr
+                    key={getRowKey(record, index)}
+                    onClick={onRowClick ? () => onRowClick(record) : undefined}
+                    style={{
+                      height: rowHeight,
+                      animation: `dtRowIn 0.35s ease-out ${index * 40}ms both`,
+                    }}
+                    className={`dt-row border-t border-orange-100 transition-colors duration-200 hover:bg-primary/5 dark:border-white/5 dark:hover:bg-white/5
+                      ${onRowClick ? "cursor-pointer" : ""}`}
+                  >
+                    {columns.map((col) => {
+                      const value = col.dataIndex
+                        ? record?.[col.dataIndex]
+                        : undefined;
+                      return (
+                        <td
+                          key={colKey(col)}
+                          className={`px-5 py-3 text-sm text-gray-600 dark:text-gray-200
+                            ${alignClass(col.align)} ${hideClass(col)} ${col.className || ""}`}
+                        >
+                          <div
+                            style={{ height: cellHeight }}
+                            className="flex flex-col justify-center overflow-hidden"
+                          >
+                            {col.render ? (
+                              <div>{col.render(value, record, index)}</div>
+                            ) : (
+                              <div
+                                className="line-clamp-3 break-words"
+                                title={String(value ?? "")}
+                              >
+                                <Highlight
+                                  text={value}
+                                  keyword={searchable ? keyword : ""}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
 
-      {/* dòng trống: cùng chiều cao với dòng thật */}
-      {Array.from({ length: Math.max(0, fillTo - rows.length) }).map((_, i) => (
-        <tr
-          key={`empty-row-${i}`}
-          aria-hidden="true"
-          style={{ height: rowHeight }}
-          className="border-t border-orange-100 dark:border-white/5"
-        >
-          {columns.map((col) => (
-            <td
-              key={colKey(col)}
-              className={col.hideOnMobile ? "hidden md:table-cell" : ""}
-            />
-          ))}
-        </tr>
-      ))}
-    </>
-  )}
-</tbody>
+                {/* dòng trống: cùng chiều cao với dòng thật */}
+                {Array.from({ length: Math.max(0, fillTo - rows.length) }).map(
+                  (_, i) => (
+                    <tr
+                      key={`empty-row-${i}`}
+                      aria-hidden="true"
+                      style={{ height: rowHeight }}
+                      className="border-t border-orange-100 dark:border-white/5"
+                    >
+                      {columns.map((col) => (
+                        <td
+                          key={colKey(col)}
+                          className={`px-5 py-3 ${hideClass(col)}`}
+                        >
+                          <div style={{ height: cellHeight }} />
+                        </td>
+                      ))}
+                    </tr>
+                  ),
+                )}
+              </>
+            )}
+          </tbody>
         </table>
       </div>
 
-      {/* chân bảng + phân trang */}
-      {pg && !loading && total > 0 && (
-        <div className="flex flex-col items-center gap-3 border-t border-orange-200 p-4 dark:border-white/10 sm:flex-row sm:justify-between">
+      {/* chân bảng + phân trang: ẩn bằng invisible để vẫn giữ chỗ */}
+      {pg && (
+        <div
+          className={`flex flex-col items-center gap-3 border-t border-orange-200 p-4 dark:border-white/10 sm:flex-row sm:justify-between
+            ${loading || total === 0 ? "invisible" : ""}`}
+        >
           <p className="text-sm text-gray-600 opacity-80 dark:text-gray-200">
             Hiển thị{" "}
             <span className="font-bold text-primary">
