@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { collection, doc, onSnapshot, updateDoc } from "firebase/firestore";
-import { notification } from "antd";
+import { notification, Tooltip as TooltipAntd } from "antd";
 import {
   ResponsiveContainer,
   BarChart,
@@ -17,62 +17,57 @@ import {
   LuShoppingBag,
   LuUsers,
   LuCalendarCheck,
-  LuChevronDown,
 } from "react-icons/lu";
 
 import { fireDB } from "../../../Firebase/FirebaseConfig";
-import DataTable from "../../../Component/DataTable";
+import DataTable, { RowActions } from "../../../Component/DataTable";
 import SelectCustom from "../../../Component/SelectCustom";
+import ConfirmModal from "../../../Component/ConfirmModal";
+import OrderDetailModal from "./Component/OrderDetailModal";
 
-/* ------------------------------------------------------------------ */
-/* Cấu hình                                                            */
-/* ------------------------------------------------------------------ */
 
-// true  = chỉ tính doanh thu cho đơn "Đã hoàn thành"
-// false = tính doanh thu cho mọi đơn
+
 const REVENUE_ONLY_COMPLETED = false;
 
 // màu dùng cho biểu đồ (SVG cần mã màu thật), đổi cho khớp tailwind.config
 const COLOR_PRIMARY = "#fb923c";
 const COLOR_SECONDARY = "#f97316";
 
-// 4 trạng thái đơn hàng. "value" là giá trị lưu trong Firestore (field status)
 const STATUSES = [
   {
     value: "waiting",
     label: "Đang chờ xử lý",
-    badge: "bg-gray-500/10 text-gray-600 dark:text-gray-200",
-    dot: "bg-gray-500 dark:bg-gray-200",
+    badge: "bg-gray-500/10 text-gray-600 dark:text-gray-300",
+    dot: "bg-gray-500",
   },
   {
     value: "accepted",
     label: "Chấp nhận",
-    badge: "bg-primary/10 text-primary",
-    dot: "bg-primary",
+    badge: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+    dot: "bg-indigo-500",
   },
   {
     value: "shipped",
     label: "Bàn giao vận chuyển",
-    badge: "bg-green-500/10 text-green-500",
-    dot: "bg-green-500",
+    badge: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+    dot: "bg-orange-500",
   },
   {
     value: "in-transit",
     label: "Đang vận chuyển",
-    badge: "bg-blue-500/10 text-blue-500",
+    badge: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
     dot: "bg-blue-500",
   },
   {
     value: "delivered",
     label: "Đã hoàn thành",
-    badge: "bg-green-500/10 text-green-500",
-    dot: "bg-green-500",
+    badge: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    dot: "bg-emerald-500",
   },
 ];
 
 const STATUS_MAP = Object.fromEntries(STATUSES.map((s) => [s.value, s]));
 
-// đơn cũ lưu trạng thái dạng số 1-5 thì quy đổi sang chuỗi
 const LEGACY_STATUS = {
   1: "waiting",
   2: "accepted",
@@ -184,10 +179,6 @@ function useIsDark() {
 
   return dark;
 }
-
-/* ------------------------------------------------------------------ */
-/* Component nhỏ                                                       */
-/* ------------------------------------------------------------------ */
 
 function StatCard({
   Icon,
@@ -307,8 +298,6 @@ function ChartCard({ title, value, empty, emptyText, delay, children }) {
   );
 }
 
-
-
 export default function Dashboard() {
   const isDark = useIsDark();
   const { data: rawOrders, loading: loadingOrders } = useCollection("order");
@@ -318,6 +307,9 @@ export default function Dashboard() {
   const [selectedYear, setSelectedYear] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [updatingId, setUpdatingId] = useState(null);
+  const [pendingCompletion, setPendingCompletion] = useState(null);
+  const [viewId, setViewId] = useState(null);
+  const [viewOpen, setViewOpen] = useState(false);
 
   /* ---------- làm phẳng dữ liệu ---------- */
   const orders = useMemo(
@@ -328,6 +320,7 @@ export default function Dashboard() {
           const name = o.addressInfo?.name || o.email || "Khách";
           return {
             id: o.id,
+            raw: o,
             userid: o.userid,
             code: `#${o.id.slice(0, 8)}`,
             customerName: name,
@@ -349,6 +342,11 @@ export default function Dashboard() {
         })
         .sort((a, b) => b.ts - a.ts),
     [rawOrders],
+  );
+
+  const viewOrder = useMemo(
+    () => orders.find((o) => o.id === viewId) || null,
+    [orders, viewId],
   );
 
   const customers = useMemo(
@@ -467,23 +465,56 @@ export default function Dashboard() {
       ? orders
       : orders.filter((o) => o.status === statusFilter);
 
-  const handleChangeStatus = async (order, value) => {
-    if (value === order.status) return;
+  // Cập nhật trạng thái đơn hàng lên Firebase
+  const updateOrderStatus = async (order, value) => {
+    if (value === order.status || order.status === "delivered") return;
+
     try {
       setUpdatingId(order.id);
-      await updateDoc(doc(fireDB, "order", order.id), { status: value });
+
+      await updateDoc(doc(fireDB, "order", order.id), {
+        status: value,
+      });
+
       notification.success({
         message: "Thành công",
         description: `Đơn ${order.code} đã chuyển sang "${STATUS_MAP[value].label}".`,
       });
+
+      return true;
     } catch (err) {
       console.error(err);
+
       notification.error({
         message: "Lỗi",
         description: "Không thể cập nhật trạng thái đơn hàng!",
       });
+
+      return false;
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleChangeStatus = async (order, value) => {
+    if (order.status === "delivered" || value === order.status) return;
+
+    if (value === "delivered") {
+      setPendingCompletion(order);
+      return;
+    }
+
+    await updateOrderStatus(order, value);
+  };
+
+  // Xác nhận hoàn thành đơn hàng
+  const handleConfirmCompletion = async () => {
+    if (!pendingCompletion) return;
+
+    const success = await updateOrderStatus(pendingCompletion, "delivered");
+
+    if (success) {
+      setPendingCompletion(null);
     }
   };
 
@@ -545,23 +576,54 @@ export default function Dashboard() {
       ),
     },
     {
-  title: "Trạng thái",
-  dataIndex: "status",
-  align: "center",
-  sorter: (a, b) =>
-    STATUSES.findIndex((s) => s.value === a.status) -
-    STATUSES.findIndex((s) => s.value === b.status),
-  render: (status, r) => (
-    <SelectCustom
-      variant="badge"
-      options={STATUSES}
-      value={status}
-      loading={updatingId === r.id}
-      menuTitle="Đổi trạng thái"
-      onChange={(v) => handleChangeStatus(r, v)}
-    />
-  ),
-},
+      title: "Trạng thái",
+      dataIndex: "status",
+      align: "center",
+      sorter: (a, b) =>
+        STATUSES.findIndex((s) => s.value === a.status) -
+        STATUSES.findIndex((s) => s.value === b.status),
+      render: (status, r) => (
+        <TooltipAntd
+          title={
+            status === "delivered"
+              ? "Đơn hàng đã hoàn thành, không thể thay đổi!"
+              : ""
+          }
+          placement="top"
+        >
+          <span className="inline-block">
+            <SelectCustom
+              variant="badge"
+              options={STATUSES}
+              value={status}
+              loading={updatingId === r.id}
+              disabled={status === "delivered"}
+              menuTitle={
+                status === "delivered"
+                  ? "Đơn hàng đã hoàn thành"
+                  : "Đổi trạng thái"
+              }
+              onChange={(v) => handleChangeStatus(r, v)}
+            />
+          </span>
+        </TooltipAntd>
+      ),
+    },
+    {
+      title: "Hành động",
+      key: "action",
+      width: 150,
+      align: "center",
+      render: (_, r) => (
+        <RowActions
+          onView={() => {
+            setViewId(r.id);
+            setViewOpen(true);
+          }}
+          // sau này: onEdit={() => ...} onDelete={() => ...}
+        />
+      ),
+    },
   ];
 
   const customerColumns = [
@@ -889,6 +951,31 @@ export default function Dashboard() {
           minWidth={900}
         />
       </section>
+
+      <ConfirmModal
+        isOpen={!!pendingCompletion}
+        type="success"
+        title="Xác nhận hoàn thành đơn hàng?"
+        message={
+          pendingCompletion
+            ? `Bạn có chắc chắn muốn xác nhận đơn hàng ${pendingCompletion.code} đã hoàn thành? Sau khi xác nhận, bạn sẽ không thể thay đổi trạng thái đơn hàng này nữa.`
+            : ""
+        }
+        confirmText="Xác nhận hoàn thành"
+        cancelText="Hủy"
+        loading={updatingId === pendingCompletion?.id}
+        onConfirm={handleConfirmCompletion}
+        onCancel={() => {
+          if (!updatingId) setPendingCompletion(null);
+        }}
+      />
+
+      <OrderDetailModal
+        open={viewOpen}
+        order={viewOrder}
+        statusInfo={viewOrder ? STATUS_MAP[viewOrder.status] : null}
+        onClose={() => setViewOpen(false)}
+      />
     </div>
   );
 }

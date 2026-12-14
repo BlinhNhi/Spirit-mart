@@ -9,6 +9,7 @@ import {
   LuInbox,
   LuPencil,
   LuTrash2,
+  LuEye,
 } from "react-icons/lu";
 import PaginationProduct from "../PaginationProduct/PaginationProduct";
 
@@ -43,13 +44,27 @@ function Highlight({ text, keyword }) {
 }
 
 /* nút sửa / xoá dùng chung cho cột thao tác */
-export function RowActions({ editTo, onEdit, onDelete, extra }) {
+export function RowActions({ onView, editTo, onEdit, onDelete, extra }) {
   const base =
     "group/btn inline-flex h-9 w-9 items-center justify-center rounded-full text-base " +
     "transition-all duration-300 hover:-translate-y-0.5 active:scale-90";
   return (
     <div className="flex items-center justify-center gap-2">
       {extra}
+      {onView && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onView();
+          }}
+          title="Xem chi tiết"
+          aria-label="Xem chi tiết"
+          className={`${base} bg-blue-500/10 text-blue-500 hover:bg-blue-500 hover:text-white hover:shadow-md hover:shadow-blue-500/30`}
+        >
+          <LuEye className="transition-transform duration-300 group-hover/btn:scale-125" />
+        </button>
+      )}
       {(editTo || onEdit) &&
         (editTo ? (
           <NavLink
@@ -248,7 +263,7 @@ function DataTable({
       )}
 
       {/* bảng */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto scrollbar-hide">
         <table className="w-full border-collapse" style={{ minWidth }}>
           <thead>
             <tr className="bg-orange-50/70 dark:bg-white/5">
