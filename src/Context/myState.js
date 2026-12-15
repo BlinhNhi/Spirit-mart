@@ -11,6 +11,7 @@ import {
   orderBy,
   getDocs,
   where,
+  updateDoc,
 } from "firebase/firestore";
 import { fireDB } from "../Firebase/FirebaseConfig";
 import { notification } from "antd";
@@ -293,44 +294,134 @@ function MyState({ children }) {
   };
 
   // Order
-  const getOrderByUserDetailFunction = async (userId) => {
+
+  // Lấy danh sách đơn hàng của user và lắng nghe realtime
+  const getOrderByUserDetailFunction = (userId) => {
+    if (!userId) {
+      setUserOrderDetail([]);
+      return;
+    }
+
     setLoading(true);
-    try {
-      const q = query(
-        collection(fireDB, "order"),
-        where("userid", "==", userId),
-      );
-      const querySnapshot = await getDocs(q);
-      if (!querySnapshot.empty) {
+
+    const q = query(
+      collection(fireDB, "order"),
+      where("userid", "==", userId),
+    );
+
+    const unsubscribe = onSnapshot(
+      q,
+      (querySnapshot) => {
         const ordersUseDetail = querySnapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }));
+
         setUserOrderDetail(ordersUseDetail);
         setLoading(false);
+      },
+      (error) => {
+        console.error("Lỗi theo dõi đơn hàng realtime:", error);
+        setLoading(false);
+      },
+    );
+
+    return unsubscribe;
+  };
+
+
+// Lấy chi tiết đơn hàng và lắng nghe thay đổi theo thời gian thực
+const getOrderDetailFunction = (id) => {
+  if (!id) return;
+
+  setLoading(true);
+
+  const orderRef = doc(fireDB, "order", id);
+
+  const unsubscribe = onSnapshot(
+    orderRef,
+    (orderSnapshot) => {
+      if (orderSnapshot.exists()) {
+        setOrderDetail({
+          id: orderSnapshot.id,
+          ...orderSnapshot.data(),
+        });
       } else {
-        console.warn("Không tìm thấy order nào với userId:", userId);
-        setUserOrderDetail([]);
+        setOrderDetail({});
       }
+
+      setLoading(false);
+    },
+    (error) => {
+      console.error("Lỗi theo dõi chi tiết đơn hàng:", error);
+      setLoading(false);
+    },
+  );
+
+  return unsubscribe;
+};
+
+  // Cập nhật trạng thái đơn hàng
+  const updateOrderStatusFunction = async (id, status) => {
+    setLoading(true);
+
+    try {
+      await updateDoc(doc(fireDB, "order", id), {
+        status,
+      });
+
+      setOrderDetail((prev) => ({
+        ...prev,
+        status,
+      }));
+
+      notification.success({
+        closeIcon: true,
+        message: "Thành công",
+        description: "Cập nhật trạng thái đơn hàng thành công!",
+      });
+
+      return true;
     } catch (error) {
-      console.error(error);
+      console.error("Lỗi cập nhật trạng thái đơn hàng:", error);
+
+      notification.error({
+        message: "Thất bại",
+        description: "Không thể cập nhật trạng thái đơn hàng!",
+      });
+
+      return false;
     } finally {
       setLoading(false);
     }
   };
 
-  const getOrderDetailFunction = async (id) => {
+  // Xóa đơn hàng
+  const deleteOrderFunction = async (id) => {
     setLoading(true);
+
     try {
-      const orderTemp = await getDoc(doc(fireDB, "order", id));
-      const order = {
-        id: orderTemp.id,
-        ...orderTemp.data(),
-      };
-      setOrderDetail(order);
-      setLoading(false);
+      await deleteDoc(doc(fireDB, "order", id));
+
+      setOrderDetail({});
+
+      notification.success({
+        closeIcon: true,
+        message: "Thành công",
+        description: "Hủy đơn hàng thành công!",
+      });
+
+      return true;
     } catch (error) {
-      console.log(error);
+      console.error("Lỗi xóa đơn hàng:", error);
+
+      notification.error({
+        message: "Thất bại",
+        description: "Không thể hủy đơn hàng!",
+      });
+
+      return false;
+    } finally {
       setLoading(false);
     }
   };
@@ -388,6 +479,8 @@ function MyState({ children }) {
         userOrderDetail,
         getOrderDetailFunction,
         orderDetail,
+        updateOrderStatusFunction,
+        deleteOrderFunction,
         getPaginatedProducts,
         getAllComments,
         getAllCommentsFunction,

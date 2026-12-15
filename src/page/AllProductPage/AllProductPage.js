@@ -215,10 +215,10 @@ const AllProduct = () => {
                               ) : (
                                 <Button
                                   onClick={() => addCart(item)}
-                                  className="w-full !py-2 text-sm"
+                                  className="w-full !py-2 text-sm flex gap-1"
                                 >
-                                  <FaShoppingCart />
-                                  Thêm Vào Giỏ Hàng
+                                  <FaShoppingCart className="" />
+                                  <p>Thêm Vào Giỏ Hàng</p>
                                 </Button>
                               )}
                             </div>

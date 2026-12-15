@@ -11,28 +11,28 @@ import Button from "../../../Component/Button";
 const STATUS = {
   waiting: {
     label: "Đang xử lý",
-    badge: "bg-gray-500/10 text-gray-600 dark:text-gray-200",
-    dot: "bg-gray-500 dark:bg-gray-200",
+    badge: "bg-gray-500/10 text-gray-600 dark:text-gray-300",
+    dot: "bg-gray-500",
   },
   accepted: {
     label: "Chấp nhận",
-    badge: "bg-primary/10 text-primary",
-    dot: "bg-primary",
+    badge: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+    dot: "bg-indigo-500",
   },
   shipped: {
     label: "Bàn giao vận chuyển",
-    badge: "bg-green-500/10 text-green-500",
-    dot: "bg-green-500",
+    badge: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+    dot: "bg-orange-500",
   },
   "in-transit": {
     label: "Đang vận chuyển",
-    badge: "bg-blue-500/10 text-blue-500",
+    badge: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
     dot: "bg-blue-500",
   },
   delivered: {
     label: "Đã giao hàng",
-    badge: "bg-red-500/10 text-red-500",
-    dot: "bg-red-500",
+    badge: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    dot: "bg-emerald-500",
   },
 };
 
@@ -41,9 +41,19 @@ function ManagerOrder() {
     useContext(myContext);
   const user = JSON?.parse(localStorage.getItem("user") || []);
 
+  // useEffect(() => {
+  //   getOrderByUserDetailFunction(user?.uid);
+  // }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
-    getOrderByUserDetailFunction(user?.uid);
-  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    const unsubscribe = getOrderByUserDetailFunction(user?.uid);
+
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+    };
+  }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const calculateTotalPrice = (cartItems) => {
     return cartItems.reduce((sum, item) => {
@@ -68,11 +78,11 @@ function ManagerOrder() {
   return (
     <div>
       <style>{`
-        @keyframes orderFadeUp {
-          from { opacity: 0; transform: translateY(16px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
+          @keyframes orderFadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
 
       {loading ? (
         <div>
@@ -118,11 +128,11 @@ function ManagerOrder() {
                           animation: `orderFadeUp 0.45s ease-out ${i * 80}ms both`,
                         }}
                         className="group rounded-2xl p-4 sm:p-5
-                          bg-white dark:bg-[#131a2a]
-                          border border-orange-200 dark:border-white/10
-                          shadow-sm hover:shadow-xl hover:shadow-primary/10
-                          hover:-translate-y-1 hover:border-primary/60
-                          transition-all duration-300"
+                            bg-white dark:bg-[#131a2a]
+                            border border-orange-200 dark:border-white/10
+                            shadow-sm hover:shadow-xl hover:shadow-primary/10
+                            hover:-translate-y-1 hover:border-primary/60
+                            transition-all duration-300"
                       >
                         <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1.3fr_1.5fr_auto] gap-3 md:gap-4 md:items-center">
                           <div className="flex justify-between md:block">
@@ -192,8 +202,8 @@ function ManagerOrder() {
 
               <div
                 className="lg:sticky lg:top-4 rounded-3xl p-6 sm:p-7 shadow-xl
-                  bg-white dark:bg-[#131a2a]
-                  border border-transparent dark:border-white/10"
+                    bg-white dark:bg-[#131a2a]
+                    border border-transparent dark:border-white/10"
               >
                 <h3 className="text-xl font-bold text-gray-600 dark:text-gray-100">
                   Tóm tắt đơn hàng

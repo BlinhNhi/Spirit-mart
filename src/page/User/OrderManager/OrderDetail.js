@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { useParams, NavLink } from "react-router-dom";
+import { useParams, NavLink, useNavigate } from "react-router-dom";
 import {
   FaUser,
   FaPhoneAlt,
@@ -15,30 +15,64 @@ import myContext from "../../../Context/MyContext";
 import Loader from "../../../Component/Loader/Loader";
 import Button from "../../../Component/Button";
 import { formatTime } from "../../../utils/format/formatTime";
+import ConfirmModal from "../../../Component/ConfirmModal";
 
-// các bước hiển thị trên thanh tiến trình
 const STEPS = [
-  "Đang xử lý",
-  "Chấp nhận",
-  "Bàn giao vận chuyển",
-  "Đã giao hàng",
+  {
+    key: "waiting",
+    label: "Đang xử lý",
+    badge: "bg-gray-500/10 text-gray-600 dark:text-gray-300",
+    dot: "bg-gray-500",
+    line: "bg-gray-500",
+    ring: "ring-gray-500/25",
+  },
+  {
+    key: "accepted",
+    label: "Chấp nhận",
+    badge: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+    dot: "bg-indigo-500",
+    line: "bg-indigo-500",
+    ring: "ring-indigo-500/25",
+  },
+  {
+    key: "shipped",
+    label: "Bàn giao vận chuyển",
+    badge: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+    dot: "bg-orange-500",
+    line: "bg-orange-500",
+    ring: "ring-orange-500/25",
+  },
+  {
+    key: "in-transit",
+    label: "Đang vận chuyển",
+    badge: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    dot: "bg-blue-500",
+    line: "bg-blue-500",
+    ring: "ring-blue-500/25",
+  },
+  {
+    key: "delivered",
+    label: "Đã giao hàng",
+    badge: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    dot: "bg-emerald-500",
+    line: "bg-emerald-500",
+    ring: "ring-emerald-500/25",
+  },
 ];
-
-// màu badge giữ như code cũ
 const STATUS_BADGE = {
-  'waiting': "bg-gray-500/10 text-gray-600 dark:text-gray-200",
-  'accepted': "bg-primary/10 text-primary",
-  'shipped': "bg-green-500/10 text-green-500",
-  'in-transit': "bg-blue-500/10 text-blue-500",
-  'delivered': "bg-red-500/10 text-red-500",
+  waiting: "bg-gray-500/10 text-gray-600 dark:text-gray-300",
+  accepted: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  shipped: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+  "in-transit": "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  delivered: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
 };
 
 const STATUS_LABEL = {
-  'waiting': "Đang xử lý",
-  'accepted': "Chấp nhận",
-  'shipped': "Bàn giao vận chuyển",
-  'in-transit': "Đang vận chuyển",
-  'delivered': "Đã giao hàng",
+  waiting: "Đang xử lý",
+  accepted: "Chấp nhận",
+  shipped: "Bàn giao vận chuyển",
+  "in-transit": "Đang vận chuyển",
+  delivered: "Đã giao hàng",
 };
 
 const cardClass =
@@ -117,12 +151,21 @@ function ProductCard({ item, index }) {
 
 function OrderDetail() {
   let { id } = useParams();
-  const { loading, orderDetail, getOrderDetailFunction } =
-    useContext(myContext);
+  const navigate = useNavigate();
+  const {
+    loading,
+    orderDetail,
+    getOrderDetailFunction,
+    updateOrderStatusFunction,
+    deleteOrderFunction,
+  } = useContext(myContext);
+  const [pendingCompletion, setPendingCompletion] = useState(null);
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
     getOrderDetailFunction(id);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const calculateTotalPrice = (cartItems) => {
     return (
@@ -134,10 +177,78 @@ function OrderDetail() {
     );
   };
 
-  // vị trí bước hiện tại (status 4 "Đang vận chuyển" nằm cùng bước bàn giao)
+  // Cập nhật trạng thái đơn hàng
+  const updateOrderStatus = async (order, value) => {
+    if (!order?.id) return false;
+
+    return await updateOrderStatusFunction(order.id, value);
+  };
+
+  // Xử lý khi bấm nút trạng thái
+  const handleChangeStatus = async (order, value) => {
+    if (!order || order.status === "delivered" || value === order.status) {
+      return;
+    }
+
+    if (value === "delivered") {
+      setPendingCompletion(order);
+      return;
+    }
+
+    await updateOrderStatus(order, value);
+  };
+
+  // Xác nhận đã nhận hàng
+  const handleConfirmCompletion = async () => {
+    if (!pendingCompletion) return;
+
+    setActionLoading(true);
+
+    try {
+      const success = await updateOrderStatus(pendingCompletion, "delivered");
+
+      if (success) {
+        setPendingCompletion(null);
+      }
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Xác nhận hủy đơn hàng
+  const handleConfirmCancel = async () => {
+    if (!orderDetail?.id) return;
+
+    setActionLoading(true);
+
+    try {
+      const success = await deleteOrderFunction(orderDetail.id);
+
+      if (success) {
+        setIsCancelModalOpen(false);
+        navigate("/system-account/manager-order/");
+      }
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const status = orderDetail?.status;
+
+  const STATUS_STEP_INDEX = {
+    waiting: 0,
+    accepted: 1,
+    shipped: 2,
+    "in-transit": 3,
+    delivered: 4,
+  };
+
   const currentStep =
-    status === 1 ? 0 : status === 2 ? 1 : status === 3 || status === 4 ? 2 : 3;
+    typeof status === "number"
+      ? status >= 1 && status <= 5
+        ? status - 1
+        : -1
+      : (STATUS_STEP_INDEX[status] ?? -1);
 
   return (
     <div className="bg-gray-100 dark:bg-gray-900 dark:text-white duration-200">
@@ -182,59 +293,89 @@ function OrderDetail() {
                       </h1> */}
                       <p className="mt-1 text-sm text-gray-600 dark:text-gray-200 opacity-80">
                         Đặt lúc{" "}
-                        <span className="font-bold">{formatTime(orderDetail?.date)}</span>
+                        <span className="font-bold">
+                          {formatTime(orderDetail?.date)}
+                        </span>
                       </p>
                     </div>
                     <span
                       className={`inline-flex w-fit items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold ${
-                        STATUS_BADGE[status] || STATUS_BADGE[5]
+                        STATUS_BADGE[status] ||
+                        STATUS_BADGE[
+                          {
+                            1: "waiting",
+                            2: "accepted",
+                            3: "shipped",
+                            4: "in-transit",
+                            5: "delivered",
+                          }[status]
+                        ] ||
+                        STATUS_BADGE.waiting
                       }`}
                     >
                       <span
                         className={`h-2 w-2 rounded-full bg-current ${
-                          status === 1 ? "animate-pulse" : ""
+                          status === 1 || status === "waiting"
+                            ? "animate-pulse"
+                            : ""
                         }`}
                       />
-                      {STATUS_LABEL[status] || STATUS_LABEL[5]}
+                      {STATUS_LABEL[status] ||
+                        STATUS_LABEL[
+                          {
+                            1: "waiting",
+                            2: "accepted",
+                            3: "shipped",
+                            4: "in-transit",
+                            5: "delivered",
+                          }[status]
+                        ] ||
+                        "Không xác định"}
                     </span>
                   </div>
 
-                  {/* thanh tiến trình */}
+                  {/* Thanh tiến trình */}
                   <div className="relative mt-7 flex items-start">
                     {STEPS.map((step, i) => {
-                      const done = i <= currentStep;
+                      const done = currentStep >= i;
+                      const isCurrent = currentStep === i;
+
                       return (
                         <div
-                          key={step}
+                          key={step.key}
                           className="relative flex flex-1 flex-col items-center text-center"
                         >
-                          {/* đường nối sang bước trước */}
+                          {/* Đường nối giữa các bước */}
                           {i > 0 && (
                             <div
-                              className={`absolute right-1/2 top-4 h-1 w-full -translate-y-1/2 rounded-full transition-colors duration-500 ${
-                                i <= currentStep
-                                  ? "bg-primary"
+                              className={`absolute right-1/2 top-4 h-1 w-full -translate-y-1/2 rounded-full transition-colors duration-2000 ease-in-out ${
+                                currentStep >= i
+                                  ? STEPS[i].line
                                   : "bg-gray-200 dark:bg-white/10"
                               }`}
                             />
                           )}
+
+                          {/* Vòng tròn trạng thái */}
                           <div
                             className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition-all duration-500 ${
                               done
-                                ? "bg-primary text-white shadow-md shadow-primary/40"
-                                : "bg-gray-200 dark:bg-white/10 text-gray-500 dark:text-gray-400"
-                            } ${i === currentStep ? "ring-4 ring-primary/25" : ""}`}
+                                ? `${step.dot} text-white shadow-md`
+                                : "bg-gray-200 text-gray-500 dark:bg-white/10 dark:text-gray-400"
+                            } ${isCurrent ? `ring-4 ${step.ring}` : ""}`}
                           >
                             {i < currentStep ? <FaCheck size={12} /> : i + 1}
                           </div>
+
+                          {/* Tên trạng thái */}
                           <p
-                            className={`mt-2 px-1 text-xs sm:text-sm font-medium ${
+                            className={`mt-2 px-1 text-xs sm:text-sm font-medium transition-colors duration-500 ${
                               done
-                                ? "text-primary"
+                                ? step.badge.split(" ")[1]
                                 : "text-gray-500 dark:text-gray-400"
                             }`}
                           >
-                            {step}
+                            {step.label}
                           </p>
                         </div>
                       );
@@ -352,7 +493,42 @@ function OrderDetail() {
                     </div>
 
                     <div className="mt-6 w-full">
-                      <Button className="w-full">  Đã nhận hàng</Button>
+                      {orderDetail?.status === "delivered" ? (
+                        <div className="group relative w-full">
+                          <Button
+                            type="button"
+                            className="w-full cursor-not-allowed opacity-60"
+                            disabled
+                          >
+                            Đã giao hàng
+                          </Button>
+
+                          <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-gray-900 px-3 py-2 text-xs text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                            Đơn hàng này đã hoàn thành
+                            <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+                          </div>
+                        </div>
+                      ) : orderDetail?.status === "in-transit" ? (
+                        <Button
+                          type="button"
+                          className="w-full"
+                          disabled={actionLoading}
+                          onClick={() =>
+                            handleChangeStatus(orderDetail, "delivered")
+                          }
+                        >
+                          Đã nhận hàng
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          className="w-full bg-red-500 hover:bg-red-600"
+                          disabled={actionLoading}
+                          onClick={() => setIsCancelModalOpen(true)}
+                        >
+                          Hủy đơn hàng
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -369,6 +545,40 @@ function OrderDetail() {
           </div>
         )}
       </div>
+
+      {/* Xác nhận đã nhận hàng */}
+      <ConfirmModal
+        isOpen={Boolean(pendingCompletion)}
+        title="Xác nhận đã nhận hàng?"
+        message="Bạn xác nhận đã nhận được đơn hàng này? Trạng thái đơn hàng sẽ chuyển thành Đã giao hàng."
+        type="success"
+        confirmText="Đã nhận hàng"
+        cancelText="Quay lại"
+        loading={actionLoading}
+        onCancel={() => {
+          if (!actionLoading) {
+            setPendingCompletion(null);
+          }
+        }}
+        onConfirm={handleConfirmCompletion}
+      />
+
+      {/* Xác nhận hủy đơn hàng */}
+      <ConfirmModal
+        isOpen={isCancelModalOpen}
+        title="Xác nhận hủy đơn hàng?"
+        message="Bạn có chắc chắn muốn hủy đơn hàng này không? Đơn hàng sẽ bị xóa khỏi hệ thống và không thể khôi phục."
+        type="danger"
+        confirmText="Xác nhận hủy"
+        cancelText="Không, giữ lại"
+        loading={actionLoading}
+        onCancel={() => {
+          if (!actionLoading) {
+            setIsCancelModalOpen(false);
+          }
+        }}
+        onConfirm={handleConfirmCancel}
+      />
     </div>
   );
 }
