@@ -348,7 +348,7 @@ function OrderDetail() {
                           {/* Đường nối giữa các bước */}
                           {i > 0 && (
                             <div
-                              className={`absolute right-1/2 top-4 h-1 w-full -translate-y-1/2 rounded-full transition-colors duration-500 ${
+                              className={`absolute right-1/2 top-4 h-1 w-full -translate-y-1/2 rounded-full transition-colors duration-2000 ease-in-out ${
                                 currentStep >= i
                                   ? STEPS[i].line
                                   : "bg-gray-200 dark:bg-white/10"
