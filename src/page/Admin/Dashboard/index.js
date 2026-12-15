@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { collection, doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { notification, Tooltip as TooltipAntd } from "antd";
 import {
@@ -24,8 +24,7 @@ import DataTable, { RowActions } from "../../../Component/DataTable";
 import SelectCustom from "../../../Component/SelectCustom";
 import ConfirmModal from "../../../Component/ConfirmModal";
 import OrderDetailModal from "./Component/OrderDetailModal";
-
-
+import myContext from "../../../Context/MyContext";
 
 const REVENUE_ONLY_COMPLETED = false;
 
@@ -302,6 +301,7 @@ export default function Dashboard() {
   const isDark = useIsDark();
   const { data: rawOrders, loading: loadingOrders } = useCollection("order");
   const { data: rawUsers, loading: loadingUsers } = useCollection("users");
+  const { updateOrderStatusFunction } = useContext(myContext);
 
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(null);
@@ -465,35 +465,11 @@ export default function Dashboard() {
       ? orders
       : orders.filter((o) => o.status === statusFilter);
 
-  // Cập nhật trạng thái đơn hàng lên Firebase
   const updateOrderStatus = async (order, value) => {
-    if (value === order.status || order.status === "delivered") return;
-
-    try {
-      setUpdatingId(order.id);
-
-      await updateDoc(doc(fireDB, "order", order.id), {
-        status: value,
-      });
-
-      notification.success({
-        message: "Thành công",
-        description: `Đơn ${order.code} đã chuyển sang "${STATUS_MAP[value].label}".`,
-      });
-
-      return true;
-    } catch (err) {
-      console.error(err);
-
-      notification.error({
-        message: "Lỗi",
-        description: "Không thể cập nhật trạng thái đơn hàng!",
-      });
-
+    if (value === order.status || order.status === "delivered") {
       return false;
-    } finally {
-      setUpdatingId(null);
     }
+    return await updateOrderStatusFunction(order.id, value);
   };
 
   const handleChangeStatus = async (order, value) => {

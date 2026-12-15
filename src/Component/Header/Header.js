@@ -239,7 +239,7 @@ function Header() {
                         </NavLink>
                       ) : (
                         <NavLink
-                          to="/admin/category-mng"
+                          to="/admin/dashboard"
                           onClick={closeMenu}
                           role="menuitem"
                           className="group/item flex items-center gap-3 rounded-xl px-3 py-2.5 text-base
