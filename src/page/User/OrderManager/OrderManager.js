@@ -66,7 +66,6 @@ function ManagerOrder() {
   const getStatus = (status) => STATUS[status] || STATUS[5];
 
   const orders = userOrderDetail || [];
-  console.log("orders", orders);
   const grandTotal = orders.reduce(
     (sum, o) => sum + calculateTotalPrice(o?.cartItems || []),
     0,
