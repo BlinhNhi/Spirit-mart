@@ -290,7 +290,7 @@ const BuyNowModal = ({ addressInfo, setAddressInfo, buyNowFunction }) => {
                                 }}
                                 className="w-full text-base"
                             >
-                                Mua Ngay
+                               Thanh toán 
                             </Button>
                         </div>
                     </div>
