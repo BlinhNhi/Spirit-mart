@@ -238,7 +238,7 @@ function UserDetailPage() {
     "rounded-2xl bg-white dark:bg-[#131a2a] border border-orange-200 dark:border-white/10 shadow-sm";
 
   return (
-    <div className="max-w-3xl">
+    <div className="">
       <style>{`
         @keyframes profileFadeUp {
           from { opacity: 0; transform: translateY(16px); }

@@ -1,16 +1,19 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { collection, doc, onSnapshot, updateDoc } from "firebase/firestore";
-import { notification, Tooltip as TooltipAntd } from "antd";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { collection, onSnapshot } from "firebase/firestore";
+import { Tooltip as TooltipAntd } from "antd";
+import dayjs from "dayjs";
 import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  Cell,
   AreaChart,
   Area,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
+  ReferenceLine,
 } from "recharts";
 import {
   LuWallet,
@@ -23,14 +26,24 @@ import { fireDB } from "../../../Firebase/FirebaseConfig";
 import DataTable, { RowActions } from "../../../Component/DataTable";
 import SelectCustom from "../../../Component/SelectCustom";
 import ConfirmModal from "../../../Component/ConfirmModal";
+import DatePickerCustom from "../../../Component/DatePickerCustom";
 import OrderDetailModal from "./Component/OrderDetailModal";
 import myContext from "../../../Context/MyContext";
 import ChartTooltip from "./Component/ChartTooltip";
 import StatCard from "./Component/StatCard";
 import ChartCard from "./Component/ChartCard";
+import TopProductsCard from "./Component/TopProductsCard";
+import TopCustomersCard from "./Component/TopCustomersCard";
 
+/* ------------------------------------------------------------------ */
+/* Cấu hình                                                            */
+/* ------------------------------------------------------------------ */
+
+// true  = chỉ tính doanh thu cho đơn "Đã hoàn thành"
+// false = tính doanh thu cho mọi đơn
 const REVENUE_ONLY_COMPLETED = false;
 
+// màu dùng cho biểu đồ (SVG cần mã màu thật), đổi cho khớp tailwind.config
 const COLOR_PRIMARY = "#fb923c";
 const COLOR_SECONDARY = "#f97316";
 
@@ -69,6 +82,7 @@ const STATUSES = [
 
 const STATUS_MAP = Object.fromEntries(STATUSES.map((s) => [s.value, s]));
 
+// đơn cũ lưu trạng thái dạng số 1-5 thì quy đổi sang chuỗi
 const LEGACY_STATUS = {
   1: "waiting",
   2: "accepted",
@@ -80,9 +94,11 @@ const normalizeStatus = (s) =>
   STATUS_MAP[s] ? s : LEGACY_STATUS[s] || "waiting";
 
 const countsRevenue = (status) =>
-  !REVENUE_ONLY_COMPLETED || status === "completed";
+  !REVENUE_ONLY_COMPLETED || status === "delivered";
 
-
+/* ------------------------------------------------------------------ */
+/* Hàm tiện ích                                                        */
+/* ------------------------------------------------------------------ */
 
 const toDate = (v) => {
   if (!v) return null;
@@ -110,6 +126,10 @@ const formatCompact = (n) => {
   return String(n);
 };
 
+/* ------------------------------------------------------------------ */
+/* Hook                                                                */
+/* ------------------------------------------------------------------ */
+
 // đọc realtime một collection, dùng loading riêng (không đụng loading toàn cục)
 function useCollection(name) {
   const [state, setState] = useState({ data: [], loading: true });
@@ -133,6 +153,7 @@ function useCollection(name) {
   return state;
 }
 
+// theo dõi dark mode để đổi màu trục / lưới của biểu đồ
 function useIsDark() {
   const get = () =>
     document.documentElement.classList.contains("dark") ||
@@ -150,8 +171,9 @@ function useIsDark() {
   return dark;
 }
 
-
-
+/* ------------------------------------------------------------------ */
+/* Trang chính                                                         */
+/* ------------------------------------------------------------------ */
 
 export default function Dashboard() {
   const isDark = useIsDark();
@@ -160,12 +182,73 @@ export default function Dashboard() {
   const { updateOrderStatusFunction } = useContext(myContext);
 
   const currentYear = new Date().getFullYear();
-  const [selectedYear, setSelectedYear] = useState(null);
+
+  // ngày đang xem: mọi số liệu trên trang tính lại theo ngày này
+  const [selectedDate, setSelectedDate] = useState(() => dayjs());
+  const [onlySelectedDay, setOnlySelectedDay] = useState(false);
+
   const [statusFilter, setStatusFilter] = useState("all");
   const [updatingId, setUpdatingId] = useState(null);
   const [pendingCompletion, setPendingCompletion] = useState(null);
   const [viewId, setViewId] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
+
+  const today = dayjs();
+  const isToday = selectedDate.isSame(today, "day");
+  const isCurrentMonth = selectedDate.isSame(today, "month");
+  const monthLabel = isCurrentMonth
+    ? "Tháng này"
+    : `Tháng ${selectedDate.format("MM/YYYY")}`;
+  const year = selectedDate.year();
+
+  // bấm nút năm: giữ nguyên ngày / tháng, không vượt quá hôm nay
+  const handlePickYear = (y) => {
+    let next = selectedDate.year(y);
+    if (next.isAfter(dayjs(), "day")) next = dayjs();
+    setSelectedDate(next);
+  };
+
+  // ngưỡng phân hạng khách hàng, chỉnh theo thực tế của shop
+  const VIP_ORDERS = 3; // từ 3 đơn trở lên
+  const VIP_SPENT = 500000; // hoặc tổng chi tiêu từ 500.000đ
+  const INACTIVE_DAYS = 30; // quá 30 ngày không mua = cần chăm sóc
+
+  const TIERS = {
+    vip: { label: "VIP", badge: "bg-primary/15 text-primary" },
+    potential: {
+      label: "Tiềm năng",
+      badge: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    },
+    new: {
+      label: "Mới mua",
+      badge: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    },
+    none: {
+      label: "Chưa mua",
+      badge: "bg-gray-500/10 text-gray-600 dark:text-gray-300",
+    },
+  };
+  const TIER_ORDER = ["vip", "potential", "new", "none"];
+
+  const getTier = (orderCount, spent) => {
+    if (orderCount >= VIP_ORDERS || spent >= VIP_SPENT) return "vip";
+    if (orderCount >= 2) return "potential";
+    if (orderCount === 1) return "new";
+    return "none";
+  };
+
+  // imagesProduct lưu dạng chuỗi JSON
+  const getFirstImage = (item) => {
+    try {
+      const list =
+        typeof item?.imagesProduct === "string"
+          ? JSON.parse(item.imagesProduct)
+          : item?.imagesProduct;
+      return Array.isArray(list) && list[0] ? list[0] : null;
+    } catch {
+      return null;
+    }
+  };
 
   /* ---------- làm phẳng dữ liệu ---------- */
   const orders = useMemo(
@@ -176,7 +259,7 @@ export default function Dashboard() {
           const name = o.addressInfo?.name || o.email || "Khách";
           return {
             id: o.id,
-            raw: o,
+            raw: o, // dữ liệu gốc để hiển thị chi tiết
             userid: o.userid,
             code: `#${o.id.slice(0, 8)}`,
             customerName: name,
@@ -200,45 +283,56 @@ export default function Dashboard() {
     [rawOrders],
   );
 
+  // lấy từ danh sách realtime nên đổi trạng thái thì modal cũng cập nhật theo
   const viewOrder = useMemo(
     () => orders.find((o) => o.id === viewId) || null,
     [orders, viewId],
   );
 
-  const customers = useMemo(
-    () =>
-      rawUsers
-        .filter((u) => u.role !== "admin")
-        .map((u) => {
-          const createdAt = toDate(u.createdAt);
-          const mine = orders.filter(
-            (o) =>
-              o.userid === u.id ||
-              (o.email &&
-                u.email &&
-                o.email.toLowerCase() === u.email.toLowerCase()),
-          );
-          return {
-            id: u.id,
-            email: u.email || "",
-            createdAt,
-            createdTs: createdAt ? createdAt.getTime() : 0,
-            createdText: createdAt
-              ? createdAt.toLocaleDateString("vi-VN")
-              : "—",
-            orderCount: mine.length,
-            spent: mine.reduce(
-              (s, o) => s + (countsRevenue(o.status) ? o.total : 0),
-              0,
-            ),
-          };
-        })
-        .sort((a, b) => b.createdTs - a.createdTs),
-    [rawUsers, orders],
-  );
+  const customers = useMemo(() => {
+    const nowMs = Date.now();
+    return rawUsers
+      .filter((u) => u.role !== "admin")
+      .map((u) => {
+        const createdAt = toDate(u.createdAt);
+        const mine = orders.filter(
+          (o) =>
+            o.userid === u.id ||
+            (o.email &&
+              u.email &&
+              o.email.toLowerCase() === u.email.toLowerCase()),
+        );
+        const orderCount = mine.length;
+        const spent = mine.reduce(
+          (s, o) => s + (countsRevenue(o.status) ? o.total : 0),
+          0,
+        );
+        const lastOrderTs = mine.reduce((m, o) => Math.max(m, o.ts), 0);
 
+        return {
+          id: u.id,
+          email: u.email || "",
+          createdAt,
+          createdTs: createdAt ? createdAt.getTime() : 0,
+          createdText: createdAt ? createdAt.toLocaleDateString("vi-VN") : "—",
+          orderCount,
+          spent,
+          lastOrderTs,
+          lastOrderText: lastOrderTs
+            ? new Date(lastOrderTs).toLocaleDateString("vi-VN")
+            : "—",
+          daysSince: lastOrderTs
+            ? Math.floor((nowMs - lastOrderTs) / 86400000)
+            : null,
+          tier: getTier(orderCount, spent),
+        };
+      })
+      .sort((a, b) => b.createdTs - a.createdTs);
+  }, [rawUsers, orders]);
+
+  /* ---------- 4 thẻ thống kê (theo ngày đã chọn) ---------- */
   const stats = useMemo(() => {
-    const now = new Date();
+    const now = selectedDate.toDate();
     const sameDay = (d) => d && d.toDateString() === now.toDateString();
     const sameMonth = (d) =>
       d &&
@@ -272,21 +366,13 @@ export default function Dashboard() {
       pending,
       newCustomers: customers.filter((c) => sameMonth(c.createdAt)).length,
     };
-  }, [orders, customers]);
-
-  /* ---------- biểu đồ theo tháng ---------- */
-  const years = useMemo(() => {
-    const set = new Set([currentYear]);
-    orders.forEach((o) => o.date && set.add(o.date.getFullYear()));
-    return [...set].sort((a, b) => b - a);
-  }, [orders, currentYear]);
-
-  const year = selectedYear ?? currentYear;
+  }, [orders, customers, selectedDate]);
 
   const monthly = useMemo(() => {
     const arr = Array.from({ length: 12 }, (_, i) => ({
       short: `T${i + 1}`,
       label: `Tháng ${i + 1}/${year}`,
+      isSelected: i === selectedDate.month(),
       revenue: 0,
       orders: 0,
     }));
@@ -298,7 +384,58 @@ export default function Dashboard() {
       }
     });
     return arr;
-  }, [orders, year]);
+  }, [orders, year, selectedDate]);
+
+  const [salesRange, setSalesRange] = useState("month"); // month | year | all
+  const [salesMonth, setSalesMonth] = useState(() => dayjs());
+
+  // chọn ngày ở đầu trang thì khối này cũng nhảy theo
+  useEffect(() => {
+    setSalesMonth(selectedDate);
+  }, [selectedDate]);
+
+  const salesRanges = [
+    { value: "month", label: "Theo tháng" },
+    { value: "year", label: "Theo năm" },
+    { value: "all", label: "Tất cả" },
+  ];
+
+  const topProducts = useMemo(() => {
+    const inRange = (d) => {
+      if (salesRange === "all") return true;
+      if (!d) return false;
+      if (d.getFullYear() !== salesMonth.year()) return false;
+      return salesRange === "year" || d.getMonth() === salesMonth.month();
+    };
+
+    const map = new Map();
+    orders.forEach((o) => {
+      if (!inRange(o.date) || !countsRevenue(o.status)) return;
+      (o.raw.cartItems || []).forEach((item) => {
+        const key = item?.id || item?.name;
+        if (!key) return;
+        const qty = Number(item.quantityOrder) || 0;
+        const row = map.get(key) || {
+          key,
+          id: item.id,
+          name: item.name,
+          category: item.category,
+          image: getFirstImage(item),
+          qty: 0,
+          revenue: 0,
+          orders: 0,
+        };
+        row.qty += qty;
+        row.revenue += toNumber(item.price) * qty;
+        row.orders += 1;
+        map.set(key, row);
+      });
+    });
+
+    return [...map.values()]
+      .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
+      .slice(0, 5);
+  }, [orders, salesRange, salesMonth]);
 
   const yearRevenue = monthly.reduce((s, m) => s + m.revenue, 0);
   const yearOrders = monthly.reduce((s, m) => s + m.orders, 0);
@@ -308,29 +445,45 @@ export default function Dashboard() {
   const axisTick = { fill: axisColor, fontSize: 12 };
 
   /* ---------- bảng đơn hàng ---------- */
+  const dayOrders = useMemo(
+    () =>
+      orders.filter((o) => o.date && dayjs(o.date).isSame(selectedDate, "day")),
+    [orders, selectedDate],
+  );
+
+  const baseOrders = onlySelectedDay ? dayOrders : orders;
+
   const statusCounts = useMemo(() => {
-    const c = { all: orders.length };
+    const c = { all: baseOrders.length };
     STATUSES.forEach(
-      (s) => (c[s.value] = orders.filter((o) => o.status === s.value).length),
+      (s) =>
+        (c[s.value] = baseOrders.filter((o) => o.status === s.value).length),
     );
     return c;
-  }, [orders]);
+  }, [baseOrders]);
 
   const filteredOrders =
     statusFilter === "all"
-      ? orders
-      : orders.filter((o) => o.status === statusFilter);
+      ? baseOrders
+      : baseOrders.filter((o) => o.status === statusFilter);
 
+  // gọi hàm trong context, tự quản lý spinner theo từng dòng
   const updateOrderStatus = async (order, value) => {
     if (value === order.status || order.status === "delivered") {
       return false;
     }
-    return await updateOrderStatusFunction(order.id, value);
+    try {
+      setUpdatingId(order.id);
+      return await updateOrderStatusFunction(order.id, value);
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const handleChangeStatus = async (order, value) => {
     if (order.status === "delivered" || value === order.status) return;
 
+    // chuyển sang "Đã hoàn thành" thì hỏi xác nhận trước
     if (value === "delivered") {
       setPendingCompletion(order);
       return;
@@ -339,7 +492,7 @@ export default function Dashboard() {
     await updateOrderStatus(order, value);
   };
 
-  // Xác nhận hoàn thành đơn hàng
+  // xác nhận hoàn thành đơn hàng
   const handleConfirmCompletion = async () => {
     if (!pendingCompletion) return;
 
@@ -493,6 +646,26 @@ export default function Dashboard() {
       ),
     },
     {
+      title: "Phân hạng",
+      dataIndex: "tier",
+      align: "center",
+      hideOnMobile: true,
+      sorter: (a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier),
+      render: (t) => (
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-bold ${TIERS[t].badge}`}
+        >
+          {TIERS[t].label}
+        </span>
+      ),
+    },
+    {
+      title: "Mua gần nhất",
+      dataIndex: "lastOrderText",
+      hideOnMobile: true,
+      sorter: (a, b) => a.lastOrderTs - b.lastOrderTs,
+    },
+    {
       title: "Đã chi tiêu",
       dataIndex: "spent",
       align: "right",
@@ -500,13 +673,6 @@ export default function Dashboard() {
       render: (v) => <span className="font-semibold">{fmt(v)} vnđ</span>,
     },
   ];
-
-  const todayText = new Date().toLocaleDateString("vi-VN", {
-    weekday: "long",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -520,8 +686,8 @@ export default function Dashboard() {
         }
       `}</style>
 
-      {/* tiêu đề */}
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      {/* tiêu đề + chọn ngày */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-primary">
             Tổng quan
@@ -530,9 +696,8 @@ export default function Dashboard() {
             Tình hình cửa hàng
           </h2>
         </div>
-        <p className="text-sm capitalize text-gray-600 opacity-80 dark:text-gray-200">
-          {todayText}
-        </p>
+
+        <DatePickerCustom value={selectedDate} onChange={setSelectedDate} />
       </div>
 
       {/* 4 thẻ thống kê */}
@@ -544,7 +709,7 @@ export default function Dashboard() {
           value={stats.revenue}
           suffix="vnđ"
           loading={loadingOrders}
-          sub={`Tháng này: ${fmt(stats.revenueMonth)} vnđ`}
+          sub={`${monthLabel}: ${fmt(stats.revenueMonth)} vnđ`}
           delay={0}
         />
         <StatCard
@@ -560,15 +725,19 @@ export default function Dashboard() {
           label="Khách hàng"
           value={customers.length}
           loading={loadingUsers}
-          sub={`${stats.newCustomers} khách mới trong tháng`}
+          sub={`${stats.newCustomers} khách mới trong ${monthLabel.toLowerCase()}`}
           delay={160}
         />
         <StatCard
           Icon={LuCalendarCheck}
-          label="Đơn hàng hôm nay"
+          label={
+            isToday
+              ? "Đơn hàng hôm nay"
+              : `Đơn hàng ngày ${selectedDate.format("DD/MM/YYYY")}`
+          }
           value={stats.todayOrders}
           loading={loadingOrders}
-          sub={`Doanh thu hôm nay: ${fmt(stats.todayRevenue)} vnđ`}
+          sub={`${isToday ? "Doanh thu hôm nay" : "Doanh thu ngày này"}: ${fmt(stats.todayRevenue)} vnđ`}
           delay={240}
         />
       </div>
@@ -578,12 +747,12 @@ export default function Dashboard() {
         <h3 className="text-lg font-bold text-gray-600 dark:text-gray-100">
           Thống kê theo tháng
         </h3>
-        <div className="flex flex-wrap gap-2">
+        {/* <div className="flex flex-wrap gap-2">
           {years.map((y) => (
             <button
               key={y}
               type="button"
-              onClick={() => setSelectedYear(y)}
+              onClick={() => handlePickYear(y)}
               className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-300 active:scale-95 ${
                 y === year
                   ? "bg-gradient-to-r from-primary to-secondary text-white shadow-md shadow-primary/40"
@@ -593,7 +762,7 @@ export default function Dashboard() {
               {y}
             </button>
           ))}
-        </div>
+        </div> */}
       </div>
 
       {/* 2 biểu đồ */}
@@ -652,7 +821,12 @@ export default function Dashboard() {
                 radius={[8, 8, 0, 0]}
                 maxBarSize={34}
                 animationDuration={900}
-              />
+              >
+                {/* tháng đang chọn đậm hơn các tháng còn lại */}
+                {monthly.map((m) => (
+                  <Cell key={m.short} fillOpacity={m.isSelected ? 1 : 0.5} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -705,6 +879,13 @@ export default function Dashboard() {
                 cursor={{ stroke: COLOR_PRIMARY, strokeOpacity: 0.4 }}
                 content={<ChartTooltip />}
               />
+              {/* đường kẻ đánh dấu tháng đang chọn */}
+              <ReferenceLine
+                x={`T${selectedDate.month() + 1}`}
+                stroke={COLOR_PRIMARY}
+                strokeDasharray="4 4"
+                strokeOpacity={0.7}
+              />
               <Area
                 type="monotone"
                 dataKey="orders"
@@ -718,6 +899,27 @@ export default function Dashboard() {
             </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
+      </div>
+
+      {/* sản phẩm bán chạy + khách hàng tiềm năng */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <TopProductsCard
+          products={topProducts}
+          loading={loadingOrders}
+          ranges={salesRanges}
+          range={salesRange}
+          onRangeChange={setSalesRange}
+          monthValue={salesMonth}
+          onMonthChange={setSalesMonth}
+          delay={0}
+        />
+        <TopCustomersCard
+          customers={customers}
+          tiers={TIERS}
+          inactiveDays={INACTIVE_DAYS}
+          loading={loadingUsers || loadingOrders}
+          delay={100}
+        />
       </div>
 
       {/* bảng khách hàng */}
@@ -737,8 +939,33 @@ export default function Dashboard() {
       </section>
 
       {/* bảng đơn hàng */}
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 mt-4">
         <div className="flex gap-2 overflow-x-auto pb-1">
+          {/* chip lọc theo ngày đã chọn */}
+          {/* <button
+            type="button"
+            aria-pressed={onlySelectedDay}
+            onClick={() => setOnlySelectedDay((v) => !v)}
+            className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-300 active:scale-95 ${
+              onlySelectedDay
+                ? "bg-gradient-to-r from-primary to-secondary text-white shadow-md shadow-primary/40"
+                : "border border-dashed border-primary/60 bg-white text-primary hover:-translate-y-0.5 hover:bg-primary/10 dark:bg-[#131a2a]"
+            }`}
+          >
+            <LuCalendarCheck />
+            Chỉ ngày {selectedDate.format("DD/MM/YYYY")}
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                onlySelectedDay
+                  ? "bg-white/25 text-white"
+                  : "bg-primary/10 text-primary"
+              }`}
+            >
+              {dayOrders.length}
+            </span>
+          </button> */}
+
+          {/* chip lọc theo trạng thái */}
           {[{ value: "all", label: "Tất cả" }, ...STATUSES].map((s) => {
             const active = statusFilter === s.value;
             return (
@@ -768,7 +995,7 @@ export default function Dashboard() {
         </div>
 
         <DataTable
-          key={statusFilter}
+          key={`${statusFilter}-${onlySelectedDay}`}
           columns={orderColumns}
           data={filteredOrders}
           rowKey="id"
@@ -779,8 +1006,12 @@ export default function Dashboard() {
           searchKeys={["id", "code", "customerName", "email", "phone"]}
           pagination={{ pageSize: 5 }}
           rowHeight={76}
-          emptyText="Chưa có đơn hàng nào"
-          minWidth={900}
+          emptyText={
+            onlySelectedDay
+              ? "Không có đơn hàng nào trong ngày này"
+              : "Chưa có đơn hàng nào"
+          }
+          minWidth={980}
         />
       </section>
 
