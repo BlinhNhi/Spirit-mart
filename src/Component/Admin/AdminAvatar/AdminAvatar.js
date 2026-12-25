@@ -1,29 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { RiAdminFill } from "react-icons/ri";
 import { FaChevronDown, FaSignOutAlt, FaShieldAlt } from "react-icons/fa";
+import myContext from "../../../Context/MyContext";
 
 export default function AdminAvatar() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
 
-  // ưu tiên email đang đăng nhập, không có thì dùng thông tin mặc định
-  let stored = null;
-  try {
-    stored = JSON.parse(localStorage.getItem("user") || "null");
-  } catch {
-    stored = null;
-  }
+  const { authUser, role } = useContext(myContext);
   const userLogin = {
-    role: "Admin",
-    name: stored?.name || "MinhCoi",
-    email: stored?.email || "adminMinhCoi@gmail.com",
+    role: role,
+    name: authUser?.email,
+    email: authUser?.email,
   };
 
-  // bấm ra ngoài hoặc nhấn Esc thì đóng
   useEffect(() => {
     if (!open) return;
     const onClickOutside = (e) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(e.target))
+        setOpen(false);
     };
     const onKey = (e) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onClickOutside);

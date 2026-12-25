@@ -1,29 +1,37 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import myContext from "../Context/MyContext";
+import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, fireDB } from "../Firebase/FirebaseConfig";
+import Loader from "../Component/Loader/Loader";
 
 function ProtectedRouteForAdmin({ children }) {
-    const user = JSON.parse(localStorage.getItem('user'));
-    const { getUserDetailFunction, userDetail } = useContext(myContext);
-    const [isChecking, setIsChecking] = useState(true);
+  // loading: đang kiểm tra | admin: cho vào | guest: chưa đăng nhập | denied: không phải admin
+  const [status, setStatus] = useState("loading");
 
-    useEffect(() => {
-        const fetchUser = async () => {
-            if (user?.uid) {
-                await getUserDetailFunction(user?.uid);
-            }
-            setIsChecking(false);
-        };
-        fetchUser();
-    }, []);
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setStatus("guest");
+        return;
+      }
+      try {
+        // hỏi thẳng database, không tin localStorage
+        const snap = await getDoc(doc(fireDB, "users", user.uid));
+console.log(" snap.data().role: ",  snap.data().role);
 
-    if (isChecking) return null;
-    console.log(userDetail?.role);
-    if (userDetail?.role === "admin") {
-        return children;
-    } else {
-        return <Navigate to="/login" replace />;
-    }
+        setStatus(snap.exists() && snap.data().role === "admin" ? "admin" : "denied");
+      } catch (error) {
+        setStatus("denied");
+      }
+    });
+    return unsub;
+  }, []);
+
+  if (status === "loading") return <Loader fullScreen />;
+  if (status === "guest") return <Navigate to="/login" replace />;
+  if (status === "denied") return <Navigate to="/" replace />;
+  return children;
 }
 
 export default ProtectedRouteForAdmin;

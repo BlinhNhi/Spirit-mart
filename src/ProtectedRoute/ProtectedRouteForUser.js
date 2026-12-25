@@ -1,26 +1,22 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import myContext from "../Context/MyContext";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../Firebase/FirebaseConfig";
+import Loader from "../Component/Loader/Loader";
 
 function ProtectedRouteForUser({ children }) {
-    const user = JSON.parse(localStorage.getItem('user'));
-    const { getUserDetailFunction, userDetail } = useContext(myContext);
-    const [isChecking, setIsChecking] = useState(true);
-    useEffect(() => {
-        const fetchUser = async () => {
-            if (user?.uid) {
-                await getUserDetailFunction(user?.uid);
-            }
-            setIsChecking(false);
-        };
-        fetchUser();
-    }, []);
+  const [status, setStatus] = useState("loading");
 
-    if (isChecking) return null;
-    if (userDetail?.role === "user") {
-        return children;
-    } else {
-        return <Navigate to="/login" replace />;
-    }
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setStatus(user ? "ok" : "guest");
+    });
+    return unsub;
+  }, []);
+
+  if (status === "loading") return <Loader fullScreen />;
+  if (status === "guest") return <Navigate to="/login" replace />;
+  return children;
 }
+
 export default ProtectedRouteForUser;
