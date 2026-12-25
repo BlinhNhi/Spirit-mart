@@ -15,7 +15,10 @@ function Layout({ children }) {
   return (
     <div className="flex min-h-screen flex-col bg-gray-100 dark:bg-gray-900">
       <Header location={location} navigate={navigate} params={params} />
-      <main className="flex flex-1 flex-col">{children}</main>
+
+      {/* cao tối thiểu lớn hơn trang cao nhất (Login khi hiện đủ lỗi ~770px) */}
+      <main className="flex min-h-[820px] flex-1 flex-col">{children}</main>
+
       <Footer />
     </div>
   );

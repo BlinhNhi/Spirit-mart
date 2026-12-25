@@ -103,11 +103,6 @@ function UserDetailPage() {
     return errors;
   };
 
-  const checkEmailExists = async (email) => {
-    const q = query(collection(fireDB, "users"), where("email", "==", email));
-    const snapshot = await getDocs(q);
-    return !snapshot.empty && email !== inforUser.email;
-  };
 
   const formik = useFormik({
     enableReinitialize: true,
@@ -124,14 +119,6 @@ function UserDetailPage() {
 
         if (!auth.currentUser) {
           throw new Error("Người dùng chưa đăng nhập.");
-        }
-
-        if (await checkEmailExists(values.email)) {
-          notification.error({
-            message: "Lỗi!",
-            description: "Email đã được sử dụng bởi tài khoản khác!",
-          });
-          return;
         }
 
         const credential = EmailAuthProvider.credential(
@@ -163,7 +150,7 @@ function UserDetailPage() {
           await updatePassword(auth.currentUser, values.password);
         }
 
-        const { password, currentPassword, ...userData } = values;
+       const { password, currentPassword, role, ...userData } = values;
         await setDoc(doc(fireDB, "users", auth.currentUser.uid), userData, {
           merge: true,
         });

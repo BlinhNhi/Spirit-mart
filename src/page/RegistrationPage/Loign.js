@@ -121,7 +121,7 @@ function Login() {
         notification.success({ message: "Đăng nhập thành công" });
 
         window.location.href =
-          dataUser.role === "admin" ? "/admin/category-mng" : "/";
+          dataUser.role === "admin" ? "/admin/dashboard" : "/";
       } catch (error) {
         console.error("Lỗi đăng nhập:", error);
         notification.error({

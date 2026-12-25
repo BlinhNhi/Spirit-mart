@@ -30,7 +30,8 @@ const QUICK_EMOJIS = ["👍", "❤️", "😍", "🙏", "🔥"];
 function Comment() {
   const navigate = useNavigate();
   const userLogin = JSON.parse(localStorage.getItem("user"));
-  const { getAllComments } = useContext(MyContext);
+  const { getAllComments, role,  } = useContext(MyContext);
+  
 
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
@@ -64,7 +65,7 @@ function Comment() {
       await addDoc(commentRef, {
         userId: userLogin.uid,
         userEmail: userLogin.email,
-        userRole: userLogin.role,
+        userRole: role,
         userName: userLogin.email.split("@")[0],
         userAvatar: "",
         content: content.trim(),

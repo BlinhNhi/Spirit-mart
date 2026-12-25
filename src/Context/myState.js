@@ -13,8 +13,9 @@ import {
   where,
   updateDoc,
 } from "firebase/firestore";
-import { fireDB } from "../Firebase/FirebaseConfig";
+import { auth, fireDB } from "../Firebase/FirebaseConfig";
 import { notification } from "antd";
+import { onAuthStateChanged } from "firebase/auth";
 
 function MyState({ children }) {
   const [loading, setLoading] = useState(false);
@@ -29,6 +30,55 @@ function MyState({ children }) {
   const [userDetail, setUserDetail] = useState({});
   const [userOrderDetail, setUserOrderDetail] = useState([]);
   const [orderDetail, setOrderDetail] = useState({});
+  const [authUser, setAuthUser] = useState(null);
+  const [role, setRole] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!isMounted) return;
+
+      setAuthUser(user);
+      setRole(null);
+
+      if (!user) {
+        setAuthLoading(false);
+        return;
+      }
+
+      try {
+        const userRef = doc(fireDB, "users", user.uid);
+        const userSnap = await getDoc(userRef);
+
+        if (!isMounted || auth.currentUser?.uid !== user.uid) return;
+
+        if (userSnap.exists()) {
+          setRole(userSnap.data().role || null);
+        } else {
+          setRole(null);
+        }
+      } catch (error) {
+        console.error("Lỗi lấy role người dùng:", error);
+
+        if (isMounted && auth.currentUser?.uid === user.uid) {
+          setRole(null);
+        }
+      } finally {
+        if (isMounted && auth.currentUser?.uid === user.uid) {
+          setAuthLoading(false);
+        }
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  console.log("authUser: ", authUser);
 
   // CRUD categories
   const getAllCategoriesFunction = async () => {
@@ -304,10 +354,7 @@ function MyState({ children }) {
 
     setLoading(true);
 
-    const q = query(
-      collection(fireDB, "order"),
-      where("userid", "==", userId),
-    );
+    const q = query(collection(fireDB, "order"), where("userid", "==", userId));
 
     const unsubscribe = onSnapshot(
       q,
@@ -329,37 +376,36 @@ function MyState({ children }) {
     return unsubscribe;
   };
 
+  // Lấy chi tiết đơn hàng và lắng nghe thay đổi theo thời gian thực
+  const getOrderDetailFunction = (id) => {
+    if (!id) return;
 
-// Lấy chi tiết đơn hàng và lắng nghe thay đổi theo thời gian thực
-const getOrderDetailFunction = (id) => {
-  if (!id) return;
+    setLoading(true);
 
-  setLoading(true);
+    const orderRef = doc(fireDB, "order", id);
 
-  const orderRef = doc(fireDB, "order", id);
+    const unsubscribe = onSnapshot(
+      orderRef,
+      (orderSnapshot) => {
+        if (orderSnapshot.exists()) {
+          setOrderDetail({
+            id: orderSnapshot.id,
+            ...orderSnapshot.data(),
+          });
+        } else {
+          setOrderDetail({});
+        }
 
-  const unsubscribe = onSnapshot(
-    orderRef,
-    (orderSnapshot) => {
-      if (orderSnapshot.exists()) {
-        setOrderDetail({
-          id: orderSnapshot.id,
-          ...orderSnapshot.data(),
-        });
-      } else {
-        setOrderDetail({});
-      }
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Lỗi theo dõi chi tiết đơn hàng:", error);
+        setLoading(false);
+      },
+    );
 
-      setLoading(false);
-    },
-    (error) => {
-      console.error("Lỗi theo dõi chi tiết đơn hàng:", error);
-      setLoading(false);
-    },
-  );
-
-  return unsubscribe;
-};
+    return unsubscribe;
+  };
 
   // Cập nhật trạng thái đơn hàng
   const updateOrderStatusFunction = async (id, status) => {
@@ -484,6 +530,9 @@ const getOrderDetailFunction = (id) => {
         getPaginatedProducts,
         getAllComments,
         getAllCommentsFunction,
+        authUser,
+        role,
+        authLoading,
       }}
     >
       {children}

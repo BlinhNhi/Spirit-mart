@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { RiAdminFill } from "react-icons/ri";
 import { FaChevronDown, FaSignOutAlt, FaShieldAlt } from "react-icons/fa";
+import myContext from "../../../Context/MyContext";
 
 export default function AdminAvatar() {
   const [open, setOpen] = useState(false);
@@ -13,10 +14,12 @@ export default function AdminAvatar() {
   } catch {
     stored = null;
   }
-  const userLogin = {
-    role: "Admin",
-    name: stored?.name || "MinhCoi",
-    email: stored?.email || "adminMinhCoi@gmail.com",
+ 
+   const { authUser, role  } = useContext(myContext);
+ const userLogin = {
+    role: role,
+    name:  authUser?.email ,
+    email: authUser?.email,
   };
 
   // bấm ra ngoài hoặc nhấn Esc thì đóng
