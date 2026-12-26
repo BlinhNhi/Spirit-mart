@@ -8,7 +8,7 @@ import RightModal from "../../../Component/Modal/ModalRight";
 import ButtonCustom from "../../../Component/Button";
 
 const CategoryForm = ({ open, onClose, category, onCreated }) => {
-  const { setLoading, getAllCategoriesFunction } = useContext(myContext);
+  const {  getAllCategoriesFunction } = useContext(myContext);
   const [isSaving, setIsSaving] = useState(false);
 
   const isEditing = Boolean(category?.id);

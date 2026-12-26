@@ -16,7 +16,6 @@ const CartPage = () => {
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.cart);
   const user = JSON.parse(localStorage.getItem("user"));
-  // Buy Now Function
   const [addressInfo, setAddressInfo] = useState({
     name: "",
     address: "",

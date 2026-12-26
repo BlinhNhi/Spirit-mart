@@ -5,9 +5,7 @@ import {
     FaTruck,
     FaUser,
     FaPhoneAlt,
-    FaMapMarkerAlt,
     FaHome,
-    FaRegStickyNote,
     FaCheckCircle,
 } from "react-icons/fa";
 import Button from "../Button";

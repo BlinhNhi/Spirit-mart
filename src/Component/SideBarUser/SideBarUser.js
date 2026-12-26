@@ -1,6 +1,5 @@
 import { NavLink } from "react-router-dom";
 import { useContext, useEffect } from "react";
-import { FaSignOutAlt } from "react-icons/fa";
 
 import { dataSideBarUser } from "../../utils/data/dataSideBarUser";
 import myContext from "../../Context/MyContext";
@@ -20,10 +19,7 @@ function SideBarUser() {
 
   const orderCount = userOrderDetail?.length ?? 0;
 
-  const handleLogout = () => {
-    localStorage.clear();
-    window.location.href = "/login";
-  };
+
 
   return (
     <aside
