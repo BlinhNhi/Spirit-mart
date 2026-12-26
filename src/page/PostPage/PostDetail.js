@@ -28,6 +28,7 @@ function PostDetail() {
 
     useEffect(() => {
         getPostDetailData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id])
 
     // thanh tiến độ đọc ở đầu trang
