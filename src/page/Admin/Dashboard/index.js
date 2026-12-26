@@ -181,7 +181,6 @@ export default function Dashboard() {
   const { data: rawUsers, loading: loadingUsers } = useCollection("users");
   const { updateOrderStatusFunction } = useContext(myContext);
 
-  const currentYear = new Date().getFullYear();
 
   // ngày đang xem: mọi số liệu trên trang tính lại theo ngày này
   const [selectedDate, setSelectedDate] = useState(() => dayjs());

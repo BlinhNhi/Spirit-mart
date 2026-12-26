@@ -1,5 +1,5 @@
 
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ImSearch } from "react-icons/im";
 import { FaShoppingCart } from "react-icons/fa";
@@ -17,9 +17,8 @@ import myContext from "../../Context/MyContext";
 
 import { dataNavbar } from "../../utils/data/dataNavbar";
 import Lotus from "../../assest/website/lotus.png";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, fireDB } from "../../Firebase/FirebaseConfig";
+import {  signOut } from "firebase/auth";
+import { auth } from "../../Firebase/FirebaseConfig";
 
 function Header() {
   const { pathname } = useLocation();

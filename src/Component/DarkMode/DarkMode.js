@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 import LightButton from '../../assest/website/light-mode-button.png';
 import DarkButton from '../../assest/website/dark-mode-button.png';
