@@ -125,6 +125,7 @@ const ProductForm = ({ open, onClose, product, onCreated }) => {
                 setImagePreview([]);
             }
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, product?.id]);
 
     const handleChangeContent = (event, editor) => {

@@ -1,8 +1,6 @@
-import React, { useContext } from "react";
+import  { useContext } from "react";
 import {
   SearchOutlined,
-  EditOutlined,
-  DeleteOutlined,
 } from "@ant-design/icons";
 import { Button, Input, Space } from "antd";
 import { useRef, useState } from "react";

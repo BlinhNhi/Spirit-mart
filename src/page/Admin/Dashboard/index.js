@@ -184,6 +184,7 @@ export default function Dashboard() {
 
   // ngày đang xem: mọi số liệu trên trang tính lại theo ngày này
   const [selectedDate, setSelectedDate] = useState(() => dayjs());
+  // eslint-disable-next-line no-unused-vars
   const [onlySelectedDay, setOnlySelectedDay] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState("all");
@@ -201,11 +202,11 @@ export default function Dashboard() {
   const year = selectedDate.year();
 
   // bấm nút năm: giữ nguyên ngày / tháng, không vượt quá hôm nay
-  const handlePickYear = (y) => {
-    let next = selectedDate.year(y);
-    if (next.isAfter(dayjs(), "day")) next = dayjs();
-    setSelectedDate(next);
-  };
+  // const handlePickYear = (y) => {
+  //   let next = selectedDate.year(y);
+  //   if (next.isAfter(dayjs(), "day")) next = dayjs();
+  //   setSelectedDate(next);
+  // };
 
   // ngưỡng phân hạng khách hàng, chỉnh theo thực tế của shop
   const VIP_ORDERS = 3; // từ 3 đơn trở lên

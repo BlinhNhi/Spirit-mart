@@ -81,6 +81,7 @@ const CategoryForm = ({ open, onClose, category, onCreated }) => {
         namelink: category?.namelink || "",
       });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, category?.id]);
 
   const handleClose = () => {
