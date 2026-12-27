@@ -17,7 +17,11 @@ import Lotus from "../../assest/website/lotus.png";
 
 const MENU = [
   { to: "/admin/dashboard", label: "Trang Tổng Hợp", Icon: LuLayoutDashboard },
-  { to: "/admin/category-mng", label: "Quản Lý Danh Mục", Icon: MdOutlineCategory },
+  {
+    to: "/admin/category-mng",
+    label: "Quản Lý Danh Mục",
+    Icon: MdOutlineCategory,
+  },
   { to: "/admin/product-mng", label: "Quản Lý Sản Phẩm", Icon: TiTags },
   { to: "/admin/post-mng", label: "Quản Lý Bài Viết", Icon: FaRegNewspaper },
 ];
@@ -115,7 +119,11 @@ function AdminTemplate({ children }) {
               text-sm font-semibold text-gray-600 transition-all duration-300 hover:border-primary hover:text-primary
               active:scale-95 dark:border-white/10 dark:text-gray-200"
           >
-            {collapsed ? <LuChevronsRight className="text-lg" /> : <LuChevronsLeft className="text-lg" />}
+            {collapsed ? (
+              <LuChevronsRight className="text-lg" />
+            ) : (
+              <LuChevronsLeft className="text-lg" />
+            )}
             {!collapsed && "Thu gọn"}
           </button>
         </aside>
@@ -123,43 +131,83 @@ function AdminTemplate({ children }) {
         {/* khu vực chính */}
         <div className="flex min-w-0 flex-1 flex-col">
           <header
-            className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-orange-200
-              bg-white/80 px-4 backdrop-blur dark:border-white/10 dark:bg-[#131a2a]/80 sm:px-6"
+            className="sticky top-0 z-30 border-b border-orange-200 bg-white/90
+    px-3 py-2 backdrop-blur dark:border-white/10
+    dark:bg-[#131a2a]/90 sm:px-6 md:h-16 md:py-0"
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                type="button"
-                onClick={showModal}
-                aria-label="Mở menu"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-2xl text-gray-600
-                  transition-all duration-300 hover:bg-primary/10 hover:text-primary active:scale-90
-                  dark:text-gray-200 md:hidden"
-              >
-                <IoMenu />
-              </button>
+            {/* Mobile */}
+            <div className="flex flex-col gap-2 md:hidden">
+              {/* Hàng 1: Menu + tên trang */}
+              <div className="flex justify-between min-w-0  gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={showModal}
+                    aria-label="Mở menu"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center
+          rounded-full text-2xl text-gray-600 transition-all
+          hover:bg-primary/10 hover:text-primary active:scale-90
+          dark:text-gray-200"
+                  >
+                    <IoMenu />
+                  </button>
+
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+                      Quản trị
+                    </p>
+                    <h1 className="truncate text-sm font-bold text-gray-600 dark:text-gray-100">
+                      {current?.label || "Trang Quản Lý"}
+                    </h1>
+                  </div>
+                </div>
+                <AdminAvatar />
+              </div>
+
+              {/* Hàng 2: Các chức năng */}
+              <div className="flex items-center justify-start gap-3 border-t border-orange-100 pt-2 dark:border-white/10">
+                <NavLink
+                  to="/"
+                  className="flex items-center gap-2 rounded-full bg-primary/10
+          px-3 py-2 text-xs font-semibold text-primary
+          transition-all hover:bg-primary hover:text-white"
+                >
+                  <LuExternalLink className="text-base" />
+                  Xem cửa hàng
+                </NavLink>
+
+                <DarkMode />
+              </div>
+            </div>
+
+            {/* Desktop */}
+            <div className="hidden h-16 items-center justify-between gap-3 md:flex">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-primary">
                   Quản trị
                 </p>
-                <h1 className="truncate text-base font-bold text-gray-600 dark:text-gray-100 sm:text-lg">
+                <h1 className="truncate text-lg font-bold text-gray-600 dark:text-gray-100">
                   {current?.label || "Trang Quản Lý"}
                 </h1>
               </div>
-            </div>
 
-            <div className="flex items-center gap-3 sm:gap-4">
-              <NavLink
-                to="/"
-                title="Xem cửa hàng"
-                className="hidden items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold text-primary
-                  transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary hover:text-white
-                  hover:shadow-md hover:shadow-primary/30 active:scale-95 sm:flex"
-              >
-                <LuExternalLink />
-                Xem cửa hàng
-              </NavLink>
-              <DarkMode />
-              <AdminAvatar />
+              <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+                <NavLink
+                  to="/"
+                  title="Xem cửa hàng"
+                  className="flex items-center gap-2 rounded-full bg-primary/10
+          px-4 py-2 text-sm font-semibold text-primary
+          transition-all duration-300 hover:-translate-y-0.5
+          hover:bg-primary hover:text-white hover:shadow-md
+          hover:shadow-primary/30 active:scale-95"
+                >
+                  <LuExternalLink />
+                  Xem cửa hàng
+                </NavLink>
+
+                <DarkMode />
+                <AdminAvatar />
+              </div>
             </div>
           </header>
 

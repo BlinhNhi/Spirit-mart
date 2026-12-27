@@ -44,7 +44,7 @@ function ModalManagerCart({ isOpen, onClose, idUser }) {
 
       {/* sidebar */}
       <div
-        className={`fixed top-0 right-0 w-[450px] sm:w-[500px] h-full flex flex-col
+        className={`fixed top-0 right-0 w-full sm:w-[500px] h-full flex flex-col
           bg-orange-50 dark:bg-[#0b0f1a] shadow-2xl z-50
           border-l border-orange-200 dark:border-white/10
           transition-transform duration-300 ${isOpen ? "translate-x-0" : "translate-x-full"}`}
@@ -151,7 +151,7 @@ function ModalManagerCart({ isOpen, onClose, idUser }) {
         <div className="border-t border-orange-200 dark:border-white/10 bg-white/60 dark:bg-white/5 px-5 py-4 flex flex-col gap-3">
           {cartItems?.length > 0 ? (
             <>
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center mb-3 sm:mb-0">
                 <h4 className="text-base font-medium text-gray-600 dark:text-gray-200">
                   Tổng Cộng:
                 </h4>
@@ -163,9 +163,11 @@ function ModalManagerCart({ isOpen, onClose, idUser }) {
               <NavLink
                 to="/cartpage"
                 onClick={onClose}
-                className="w-full flex justify-end items-center"
+                className="w-full flex sm:justify-end items-start sm:items-center"
               >
-                <Button>Xem Giỏ Hàng</Button>
+                <Button className="sm:w-[200px] w-full">
+                  Xem Giỏ Hàng
+                </Button>
               </NavLink>
             </>
           ) : (

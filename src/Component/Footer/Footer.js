@@ -39,10 +39,10 @@ function Footer() {
       <div className="text-white  pb-44" style={footerImg}>
         <div className="container">
           <div
-            className="grid md:grid-cols-3 pt-5  justify-items-center "
+            className="grid md:grid-cols-3 pt-5 justify-start  sm:justify-items-center "
             data-aos="zoom-in"
           >
-            <div className="py-8">
+            <div className="py-3 sm:py-8">
               <h1 className="sm:text-3xl text-xl font-bold sm:text-left text-justify mb-3 flex items-center gap-3">
                 <img src={logo} alt="logo" className="max-w-[50px]"></img>
                 ShopTamLinh
@@ -55,7 +55,7 @@ function Footer() {
               </p>
             </div>
 
-            <div className="py-8">
+            <div className="py-3 sm:py-8">
               <h1 className="sm:text-xl text-xl font-bold sm:text-left text-justify mb-3">
                 Link
               </h1>
@@ -88,7 +88,7 @@ function Footer() {
               </div>
               <div className="mt-6 flex flex-col gap-3">
                 <div className="flex items-center gap-3 hover:cursor-pointer">
-                  <MdLocationOn className="text-xl"></MdLocationOn>
+                  <MdLocationOn className="text-xl shrink-0"></MdLocationOn>
                   <p>37A Nguyễn Hữu Cảnh, Phường 22, Quận Bình Thạnh, Tp.HCM</p>
                 </div>
                 <div className="flex items-center gap-3">

@@ -123,6 +123,7 @@ const BuyNowModal = ({ addressInfo, setAddressInfo, buyNowFunction }) => {
 
             <Modal
                 open={open}
+                closable={false}
                 onOk={handleOpen}
                 onCancel={handleOpen}
                 footer={null}
