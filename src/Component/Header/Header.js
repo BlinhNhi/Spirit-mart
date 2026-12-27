@@ -103,7 +103,7 @@ function Header() {
                 bg-[length:200%_auto] bg-left group-hover:bg-right
                 bg-clip-text text-transparent
                 drop-shadow-[0_2px_6px_rgba(242,176,74,0.45)]
-                transition-[background-position] duration-700"
+                transition-[background-position] duration-700 sm:block hidden"
               >
                 ShopTamLinh
 

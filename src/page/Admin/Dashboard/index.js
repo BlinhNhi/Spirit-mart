@@ -181,7 +181,6 @@ export default function Dashboard() {
   const { data: rawUsers, loading: loadingUsers } = useCollection("users");
   const { updateOrderStatusFunction } = useContext(myContext);
 
-
   // ngày đang xem: mọi số liệu trên trang tính lại theo ngày này
   const [selectedDate, setSelectedDate] = useState(() => dayjs());
   // eslint-disable-next-line no-unused-vars
@@ -684,6 +683,14 @@ export default function Dashboard() {
         @media (prefers-reduced-motion: reduce) {
           [style*="dashFadeUp"] { animation: none !important; }
         }
+        .recharts-wrapper:focus,
+.recharts-wrapper:focus-visible,
+.recharts-surface:focus,
+.recharts-surface:focus-visible,
+.recharts-sector:focus,
+.recharts-sector:focus-visible {
+  outline: none !important;
+}
       `}</style>
 
       {/* tiêu đề + chọn ngày */}
