@@ -11,10 +11,7 @@ import {
   FaShieldAlt,
   FaSave,
 } from "react-icons/fa";
-import {
-  doc,
-  setDoc,
-} from "firebase/firestore";
+import { doc, setDoc } from "firebase/firestore";
 import {
   getAuth,
   reauthenticateWithCredential,
@@ -99,7 +96,6 @@ function UserDetailPage() {
     return errors;
   };
 
-
   const formik = useFormik({
     enableReinitialize: true,
     initialValues: {
@@ -146,7 +142,7 @@ function UserDetailPage() {
           await updatePassword(auth.currentUser, values.password);
         }
 
-       const { password, currentPassword, role, ...userData } = values;
+        const { password, currentPassword, role, ...userData } = values;
         await setDoc(doc(fireDB, "users", auth.currentUser.uid), userData, {
           merge: true,
         });
@@ -310,19 +306,22 @@ function UserDetailPage() {
             </div>
 
             {/* công tắc gạt */}
-            <label className="relative inline-flex cursor-pointer items-center">
+            <label className="relative inline-flex cursor-pointer items-center touch-manipulation">
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={(e) => setChecked(e.target.checked)}
-                className="peer sr-only"
+                className="peer absolute inset-0 z-10 h-7 w-12 cursor-pointer opacity-0"
               />
+
               <div
-                className="h-7 w-12 rounded-full bg-gray-300 dark:bg-white/15 transition-colors duration-300
-                  peer-checked:bg-primary peer-focus-visible:ring-4 peer-focus-visible:ring-primary/30
-                  after:content-[''] after:absolute after:left-1 after:top-1 after:h-5 after:w-5
-                  after:rounded-full after:bg-white after:shadow after:transition-all after:duration-300
-                  peer-checked:after:translate-x-5"
+                className="pointer-events-none relative h-7 w-12 rounded-full bg-gray-300 transition-colors duration-300
+      dark:bg-white/15
+      peer-checked:bg-primary
+      after:absolute after:left-1 after:top-1 after:h-5 after:w-5
+      after:rounded-full after:bg-white after:shadow
+      after:transition-transform after:duration-300
+      peer-checked:after:translate-x-5"
               />
             </label>
           </div>

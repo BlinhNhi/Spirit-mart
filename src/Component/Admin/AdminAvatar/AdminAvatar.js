@@ -2,10 +2,14 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { RiAdminFill } from "react-icons/ri";
 import { FaChevronDown, FaSignOutAlt, FaShieldAlt } from "react-icons/fa";
 import myContext from "../../../Context/MyContext";
+import { useNavigate } from "react-router-dom";
+import { signOut } from "firebase/auth";
+import { auth } from "../../../Firebase/FirebaseConfig";
 
 export default function AdminAvatar() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
+  const navigate = useNavigate();
 
   const { authUser, role } = useContext(myContext);
   const userLogin = {
@@ -29,9 +33,14 @@ export default function AdminAvatar() {
     };
   }, [open]);
 
-  const handleLogout = () => {
-    localStorage.clear();
-    window.location.href = "/";
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      localStorage.removeItem("user");
+      navigate("/login");
+    } catch (error) {
+      console.error("Lỗi đăng xuất:", error);
+    }
   };
 
   const avatar = (size) => (
