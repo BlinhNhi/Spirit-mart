@@ -1,10 +1,12 @@
 import { useContext } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { HiClipboardDocumentList } from "react-icons/hi2";
 import { IoMdLogOut } from "react-icons/io";
 import { RiAccountCircleLine } from "react-icons/ri";
 import { FaArrowRight, FaShieldAlt } from "react-icons/fa";
 import myContext from "../../../../Context/MyContext";
+import { signOut } from "firebase/auth";
+import { auth } from "../../../../Firebase/FirebaseConfig";
 
 
 
@@ -14,6 +16,8 @@ const cardClass =
 function UserManager() {
   const { userOrderDetail } = useContext(myContext);
   const inforUser = JSON.parse(localStorage.getItem("user") || "null");
+    const navigate = useNavigate();
+  
 
   const orders = userOrderDetail || [];
   const processingCount = orders.filter((o) => o?.status === "waiting").length;
@@ -40,11 +44,15 @@ function UserManager() {
     },
   ];
 
-  const handleLogout = () => {
-    localStorage.clear();
-    window.location.href = "/login";
-  };
-
+    const handleLogout = async () => {
+      try {
+        await signOut(auth);
+        localStorage.removeItem("user");
+        navigate("/login");
+      } catch (error) {
+        console.error("Lỗi đăng xuất:", error);
+      }
+    };
   return (
     <div className="flex flex-col gap-6">
       <style>{`
