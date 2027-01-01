@@ -35,50 +35,37 @@ function MyState({ children }) {
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
-    let isMounted = true;
-
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!isMounted) return;
-
-      setAuthUser(user);
-      setRole(null);
-
       if (!user) {
+        setAuthUser(null);
+        setRole(null);
         setAuthLoading(false);
         return;
       }
 
+      // Cập nhật tài khoản ngay lập tức
+      setAuthUser(user);
+      setRole("user");
+      setAuthLoading(false);
+
+      // Lấy quyền người dùng ở background
       try {
         const userRef = doc(fireDB, "users", user.uid);
         const userSnap = await getDoc(userRef);
 
-        if (!isMounted || auth.currentUser?.uid !== user.uid) return;
+        // Tránh dữ liệu cũ ghi đè khi tài khoản thay đổi
+        if (auth.currentUser?.uid !== user.uid) return;
 
         if (userSnap.exists()) {
-          setRole(userSnap.data().role || null);
-        } else {
-          setRole(null);
+          setRole(userSnap.data().role || "user");
         }
       } catch (error) {
-        console.error("Lỗi lấy role người dùng:", error);
-
-        if (isMounted && auth.currentUser?.uid === user.uid) {
-          setRole(null);
-        }
-      } finally {
-        if (isMounted && auth.currentUser?.uid === user.uid) {
-          setAuthLoading(false);
-        }
+        console.error("Lỗi lấy thông tin người dùng:", error);
       }
     });
 
-    return () => {
-      isMounted = false;
-      unsubscribe();
-    };
+    return () => unsubscribe();
   }, []);
-
-  console.log("authUser: ", authUser);
 
   // CRUD categories
   const getAllCategoriesFunction = async () => {

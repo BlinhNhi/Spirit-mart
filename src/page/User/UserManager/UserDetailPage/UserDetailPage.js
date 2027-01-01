@@ -22,6 +22,7 @@ import {
 import myContext from "../../../../Context/MyContext";
 import { fireDB } from "../../../../Firebase/FirebaseConfig";
 import Button from "../../../../Component/Button";
+import Switch from "../../../../Component/Switch";
 
 function PasswordField({
   label,
@@ -305,25 +306,7 @@ function UserDetailPage() {
               </p>
             </div>
 
-            {/* công tắc gạt */}
-            <label className="relative inline-flex cursor-pointer items-center touch-manipulation">
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={(e) => setChecked(e.target.checked)}
-                className="peer absolute inset-0 z-10 h-7 w-12 cursor-pointer opacity-0"
-              />
-
-              <div
-                className="pointer-events-none relative h-7 w-12 rounded-full bg-gray-300 transition-colors duration-300
-      dark:bg-white/15
-      peer-checked:bg-primary
-      after:absolute after:left-1 after:top-1 after:h-5 after:w-5
-      after:rounded-full after:bg-white after:shadow
-      after:transition-transform after:duration-300
-      peer-checked:after:translate-x-5"
-              />
-            </label>
+            <Switch checked={checked} onChange={setChecked} />
           </div>
 
           <div
